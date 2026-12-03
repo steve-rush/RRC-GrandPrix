@@ -1,0 +1,13 @@
+# Stray scratch copy of the public page
+New Text Document.txt
+
+# Windows / OneDrive / Office clutter
+desktop.ini
+Thumbs.db
+~$*
+
+# Claude Code settings for this PC (local paths)
+.claude/
+
+# Data backups contain full names and times: never commit them
+backups/

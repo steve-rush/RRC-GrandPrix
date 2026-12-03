@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RRC Grand Prix 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a club results board, dense and exact, friendly club tone
+   IDEA the printed league table pinned on the clubhouse wall after a race, with race-bib numerals
+   PICTURE the live league table itself, headed by a three-place podium strip
+   COLOUR cobalt race-bib band, white ground, near-black ink, coral for full-attendance and alerts
+   TYPE Barlow Condensed (bib numerals, titles) + Barlow (text)
+   LAYOUT cobalt band with title and key figures; tab row; working view full width. Phone: stacked, tables scroll */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1218);--ink:light-dark(#12161c,#e8ecf1);--muted:light-dark(#5a6472,#9ba5b3);--line:light-dark(#e2e6eb,#252c36);--panel:light-dark(#f3f5f8,#151b24);--band:light-dark(#1b3fd1,#16309a);--bandink:#ffffff;--accent:#ff5a36;--good:light-dark(#1b3fd1,#8fa8ff)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
+.band{padding:28px max(5vw,16px) 22px;background:#000;color:var(--bandink)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:20px}
+.brand img{width:auto;height:clamp(64px,9vw,104px);max-width:none;filter:brightness(0) invert(1);flex:none}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.02;margin:0;letter-spacing:-.01em;font-weight:800}
+h1 small{display:block;font:500 16px/1.4 Barlow,sans-serif;opacity:.85;letter-spacing:0;margin-top:6px}
+.stats{display:flex;flex-wrap:wrap;gap:12px 28px}
+.stat b{display:block;font:700 34px/1 "Barlow Condensed",sans-serif}
+.stat span{font-size:14px;opacity:.85}
+nav{border-bottom:1px solid var(--line);padding:0 max(5vw,16px);position:sticky;top:0;background:var(--bg);z-index:5}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;padding:13px 14px;color:var(--muted);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+nav a[aria-current=page]{color:var(--ink);border-color:var(--band)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{padding:24px max(5vw,16px) 64px}
+h2{font-size:32px;line-height:1.05;margin:0 0 4px;font-weight:700}
+h3{font-size:22px;margin:28px 0 8px;font-weight:700}
+.lead{color:var(--muted);margin:0 0 18px;max-width:70ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted);font-weight:500}
+input,select,textarea{font:16px Barlow,sans-serif;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);border-radius:7px;padding:9px 10px;min-height:44px}
+input[type=checkbox]{min-height:auto;width:20px;height:20px;accent-color:var(--band)}
+textarea{width:100%;min-height:180px;font-size:14px}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 16px;border-radius:7px;border:1px solid var(--band);background:var(--band);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:color-mix(in srgb,var(--ink) 25%,transparent)}
+button.small{min-height:34px;padding:4px 10px;font-size:14px}
+button.danger{background:transparent;color:var(--accent);border-color:var(--accent)}
+button:hover{filter:brightness(1.08)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.chips button{background:transparent;color:var(--ink);border-color:var(--line);min-height:38px;padding:4px 14px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.pos{font:700 20px "Barlow Condensed",sans-serif;width:3em}
+td.tot{font:700 19px "Barlow Condensed",sans-serif}
+.drop{color:var(--muted);text-decoration:line-through;opacity:.7}
+.badge{display:inline-block;font-size:12px;font-weight:600;color:#fff;background:var(--accent);border-radius:20px;padding:1px 8px;margin-left:6px;white-space:nowrap}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.pod{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;gap:14px;align-items:center;background:var(--panel)}
+.pod .bib{font:800 46px/1 "Barlow Condensed",sans-serif;color:var(--band);min-width:.9em}
+:root[data-theme=dark] .pod .bib{color:#8fa8ff}
+.pod b{display:block;font-size:18px}
+.pod span{color:var(--muted);font-size:14px}
+.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
+.note{font-size:14px;color:var(--muted)}
+.banner{background:color-mix(in srgb,var(--accent) 16%,var(--bg));border-bottom:1px solid var(--accent);padding:8px max(5vw,16px);font-size:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;align-items:start}
+.preview{font:600 18px "Barlow Condensed",sans-serif;color:var(--good)}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;z-index:9;max-width:90vw}
+.hidden{display:none!important}
+.nw{white-space:nowrap}th.wrap{white-space:normal;min-width:6em;max-width:10em;vertical-align:bottom}
+.infolink{display:inline-block;vertical-align:middle;margin-left:8px;padding:2px 12px;border:1px solid var(--line);border-radius:20px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none}.infolink:hover{background:var(--ink);color:var(--bg)}
+.evlab{display:inline-flex;flex-direction:row;gap:8px;align-items:center;margin:0 0 10px}.evlab select{width:auto;max-width:100%}
+.vcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px 28px;align-items:start}.vcols h4{margin:8px 0 4px;font-size:17px}
+button.sort{background:none;border:0;color:inherit;font:inherit;padding:0;min-height:32px;cursor:pointer;white-space:nowrap}
+button.sort:hover{color:var(--ink);filter:none}
+.st{display:inline-block;font-size:13px;font-weight:600;border-radius:20px;padding:1px 9px;white-space:nowrap;border:1px solid var(--line)}
+.st-new{background:var(--band);color:#fff;border-color:var(--band)}
+.st-update{border-color:var(--band);color:var(--good)}
+.st-problem{background:var(--accent);color:#fff;border-color:var(--accent)}
+.st-possible{border-style:dashed;color:var(--muted)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin:4px 0 8px}
+.fig1{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.fig1 b{display:block;font:700 40px/1 "Barlow Condensed",sans-serif}
+.fig1 span{color:var(--muted);font-size:14px}
+.bars{display:grid;gap:4px;max-width:760px}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:14px}
+.bl{white-space:nowrap;color:var(--muted)}
+.bt{height:16px;background:var(--panel);border-radius:3px;overflow:hidden}
+.bt span{display:block;height:100%;background:var(--band)}
+.bn{text-align:right;font-variant-numeric:tabular-nums}
+td input,td select{min-height:36px;padding:5px 8px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.podium{grid-template-columns:minmax(0,1fr)}.pod .bib{font-size:36px}}
+@media(prefers-reduced-motion:no-preference){.toast{animation:up .25s ease-out}@keyframes up{from{opacity:0;transform:translate(-50%,10px)}}}
+</style>
+</head>
+<body>
+<div id="banner" class="banner hidden"></div>
+<header class="band"><div class="wrap top">
+  <div class="brand"><img src="logo.webp" alt="Rochford Running Club logo" width="2000" height="1661"><h1>RRC Grand Prix 2027<small>Rochford Running Club · age-graded club championship</small></h1></div>
+  <div class="stats" id="stats"></div>
+</div></header>
+<nav><div class="wrap" id="tabs">
+  <a href="#standings">Standings</a><a href="#stats">parkrun stats</a><a href="#results">Enter results</a><a href="#import">Import results</a><a href="#members">Members</a><a href="#events">Events</a><a href="#setup">Settings</a>
+</div></nav>
+<main><div class="wrap" id="view"><p class="note">Loading…</p></div></main>
+<div id="toast" class="toast hidden" role="status"></div>
+<script src="age-tables.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const r2=x=>Math.round(x*100)/100;
+const TYPES=['crown','phoenix','k5','k10','half','frolic','parkrun'];
+const SHORT={crown:'Crown',phoenix:'Phoenix',k5:'5K',k10:'10K',half:'Half',frolic:'Frolic',parkrun:'parkrun'};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DEFAULTS={
+  agShare:10,specialBonus:5,otherLocPoints:1,seasonStart:'2027-04-03',seasonEnd:'2027-12-25',
+  types:{
+    crown:{label:'Crown to 5K',points:10,bestN:4,fullAll:true,km:5},
+    phoenix:{label:'Phoenix Summer Series',points:10,bestN:4,fullAll:true,km:5},
+    k5:{label:'5K races',points:10,bestN:3,fullAll:false,km:5},
+    k10:{label:'10K races',points:15,bestN:3,fullAll:false,km:10},
+    half:{label:'Half marathons',points:20,bestN:2,fullAll:false,km:21.0975},
+    frolic:{label:'Finish Line Frolic',points:15,bestN:1,fullAll:false,km:5,p5:5,p10:15,pHalf:30},
+    parkrun:{label:'parkrun',points:0,bestN:20,fullAll:false,km:5}
+  },
+  locations:[{name:'Hockley Woods',points:3},{name:'Southend',points:2},{name:'Chalkwell Beach',points:2}],
+  specials:['2027-04-24','2027-05-29','2027-06-26','2027-07-31','2027-08-28','2027-09-25','2027-10-30','2027-11-27'].map(d=>({date:d,venue:'Hockley Woods'}))
+};
+const FROLIC_MIN=5,FROLIC_MAX=45;const frolicOk=k=>k>=FROLIC_MIN&&k<=FROLIC_MAX;
+const frolicList=`<datalist id="frolickm">${[5,10,15,20,25,30,35,40,45].map(k=>`<option value="${k}">`).join('')}</datalist>`;
+const S={settings:null,members:new Map(),events:new Map(),results:new Map(),live:false};
+const cfg=()=>{const s=S.settings||{};const t=s.types||{};return {...DEFAULTS,...s,types:Object.fromEntries(TYPES.map(k=>[k,{...DEFAULTS.types[k],...(t[k]||{})}]))}};
+/* Links: entry links per event (10K, half, Other events) and one info link per series (Crown, Phoenix). Only http(s) links are kept. */
+const ENTRY_TYPES=['k5','k10','half'],INFO_TYPES=['crown','phoenix'];
+const safeUrl=u=>{let s=String(u||'').trim();if(!s)return '';if(!/^[a-z][a-z0-9+.-]*:/i.test(s))s='https://'+s.replace(/^\/+/,'');try{const x=new URL(s);return /^https?:$/.test(x.protocol)&&x.hostname.includes('.')?x.href:''}catch(e){return ''}};
+const extLink=(u,t,cls)=>{const s=safeUrl(u);return s?`<a${cls?` class="${cls}"`:''} href="${esc(s)}" target="_blank" rel="noopener noreferrer">${t}</a>`:''};
+/* Short series name for buttons and column headings: the saved short name, else a renamed label, else the default. */
+const shortName=(c,t)=>{const x=c.types[t]||{};return String(x.short||'').trim()||(x.label&&x.label!==DEFAULTS.types[t].label?x.label:SHORT[t])};
+
+/* ---------- dates & times ---------- */
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtDate=s=>{if(!s)return '';const[y,m,d]=s.split('-');return +d+' '+MON[+m-1]+' '+y};
+const shortDate=s=>{if(!s)return '';const[,m,d]=s.split('-');return +d+' '+MON[+m-1]};
+const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,d+n));return t.toISOString().slice(0,10)};
+const saturdays=c=>{const out=[];let d=c.seasonStart;if(!/^\d{4}-\d\d-\d\d$/.test(d||''))return out;for(let i=0;i<60&&d<=c.seasonEnd;i++){out.push(d);d=addDays(d,7)}return out};
+const parseTime=s=>{s=String(s||'').trim();if(!/^\d{1,2}(:\d{1,2}){1,2}$/.test(s))return 0;const p=s.split(':').map(Number);return p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1]};
+const fmtTime=t=>{if(!t)return '';const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.round(t%60);return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+
+/* ---------- WMA age grading ---------- */
+function ageGrade(gender,age,km,t){
+  const T=AGE_TABLES[gender==='F'?'F':'M'];if(!T||!t||!km)return 0;
+  const a=String(Math.max(5,Math.min(100,Math.round(+age||0))));const f=T.f[a];if(!f)return 0;
+  const std=i=>T.oc[i]/f[i];const K=T.km;
+  let i=K.findIndex(k=>Math.abs(k-km)<0.002);let s;
+  if(i>=0)s=std(i);
+  else{let j=K.findIndex(k=>k>km);if(j<=0)j=j===0?1:K.length-1;const lo=j-1,hi=j;const u=(Math.log(km)-Math.log(K[lo]))/(Math.log(K[hi])-Math.log(K[lo]));s=Math.exp(Math.log(std(lo))*(1-u)+Math.log(std(hi))*u)}
+  return r2(s/t*100);
+}
+const normVenue=v=>String(v||'').toLowerCase().replace(/parkrun/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const locPoints=(loc,c)=>{const n=normVenue(loc);const hit=c.locations.find(l=>normVenue(l.name)===n);return hit?+hit.points||0:+c.otherLocPoints||0};
+
+/* ---------- events & scoring ---------- */
+function allEvents(c){
+  const m=new Map();
+  for(const [id,e] of S.events)m.set(id,{eid:id,type:e.type,name:e.name,date:e.date,km:+e.km||c.types[e.type]?.km||5});
+  const sp=new Map(c.specials.map(s=>[s.date,s]));
+  const dates=new Set(saturdays(c));for(const id of S.results.keys())if(id.startsWith('pr-'))dates.add(id.slice(3));for(const s of c.specials)if(/^\d{4}-\d{2}-\d{2}$/.test(s.date||''))dates.add(s.date);
+  for(const d of [...dates].sort()){const s=sp.get(d)||{};m.set('pr-'+d,{eid:'pr-'+d,type:'parkrun',name:'parkrun '+shortDate(d),date:d,km:5,special:s.venue||'',spName:s.name||''})}
+  return m;
+}
+/* Frolic: its own fixed points by distance band, rounding the distance down: under 10 km (p5), 10 km to under a half (p10), half or further (pHalf). */
+const frolicBand=(km,c)=>km>=(+c.types.half.km||21.0975)-0.001?'half':km>=(+c.types.k10.km||10)-0.001?'k10':'k5';
+const FROLIC_KEY={k5:'p5',k10:'p10',half:'pHalf'},FROLIC_BAND={k5:'under 10 km',k10:'10 km to half marathon',half:'half marathon or further'};
+const frolicPoints=(band,c)=>+c.types.frolic[FROLIC_KEY[band]]||0;
+function scoreEntry(ev,mem,e,c){
+  const km=+e.km>0?+e.km:ev.km;const ag=+e.ag>0?+e.ag:ageGrade(mem.gender,mem.age,km,e.t);if(!ag)return null;
+  const base=r2(ag*(+c.agShare||0)/100);let fixed,bonus=0,band='';
+  if(ev.type==='parkrun'){fixed=locPoints(e.loc,c);if(ev.special&&normVenue(e.loc)===normVenue(ev.special))bonus=+c.specialBonus||0}
+  else if(ev.type==='frolic'){band=frolicBand(km,c);fixed=frolicPoints(band,c)}
+  else fixed=+c.types[ev.type]?.points||0;
+  return {ag,base,fixed,bonus,band,pts:r2(base+fixed+bonus)};
+}
+function compute(){
+  const c=cfg(),evs=allEvents(c),held={},per=new Map();TYPES.forEach(t=>held[t]=[]);
+  for(const [id,m] of S.members)per.set(id,{id,m,series:Object.fromEntries(TYPES.map(t=>[t,{items:[],total:0,full:false}])),total:0,count:0});
+  for(const [eid,doc] of S.results){
+    const ev=evs.get(eid);if(!ev||!held[ev.type])continue;const ent=doc.entries||{};
+    const ids=Object.keys(ent).filter(id=>per.has(id));if(!ids.length)continue;held[ev.type].push(ev);
+    for(const id of ids){const p=per.get(id);const sc=scoreEntry(ev,p.m,ent[id],c);if(!sc)continue;p.series[ev.type].items.push({ev,e:ent[id],...sc})}
+  }
+  TYPES.forEach(t=>held[t].sort((a,b)=>a.date<b.date?-1:1));
+  for(const p of per.values()){
+    for(const t of TYPES){const s=p.series[t],n=+c.types[t].bestN||0;s.items.sort((a,b)=>b.pts-a.pts);
+      s.full=!!c.types[t].fullAll&&held[t].length>0&&s.items.length>=held[t].length;
+      const cnt=(s.full||n<=0)?s.items:s.items.slice(0,n);s.items.forEach(i=>i.counted=cnt.includes(i));
+      s.total=r2(cnt.reduce((a,i)=>a+i.pts,0));p.total=r2(p.total+s.total);p.count+=s.items.length}
+  }
+  return {c,evs,held,per};
+}
+const rank=rows=>{let last=null,pos=0;return rows.map((r,i)=>{if(r.score!==last){pos=i+1;last=r.score}return {...r,pos}})};
+const nameOf=m=>m?m.firstName+' '+m.lastName:'(removed member)';
+const membersSorted=()=>[...S.members.entries()].sort((a,b)=>(a[1].lastName+a[1].firstName).localeCompare(b[1].lastName+b[1].firstName));
+
+/* ---------- store: claude db, or this browser when unavailable ---------- */
+let db=null;const queues={};const LKEY='rrc-gp-local-v1';
+function applyDoc(col,id,data){if(col==='gp')S.settings=data;else{data?S[col].set(id,data):S[col].delete(id)}}
+function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify({settings:S.settings,members:[...S.members],events:[...S.events],results:[...S.results]}))}catch(e){}}
+function write(path,data){
+  const[col,id]=path.split('/');const body=data?JSON.parse(JSON.stringify(data)):null;applyDoc(col,id,body);schedule();
+  if(!db){saveLocal();return Promise.resolve()}
+  const run=()=>(body?db.doc(path).set(body):db.doc(path).delete()).catch(e=>{if(e&&e.code==='unavailable')return new Promise(r=>setTimeout(r,800+Math.random()*800)).then(()=>body?db.doc(path).set(body):db.doc(path).delete());throw e}).catch(e=>toast('Could not save: '+((e&&(e.message||e.code))||'error')));
+  queues[path]=(queues[path]||Promise.resolve()).then(run);return queues[path];
+}
+function startLocal(msg){
+  try{const j=JSON.parse(localStorage.getItem(LKEY)||'null');if(j){S.settings=j.settings;S.members=new Map(j.members);S.events=new Map(j.events);S.results=new Map(j.results)}}catch(e){}
+  banner(msg||'Saved club data isn’t available in this view, so changes are kept in this browser only.');S.live=true;schedule();
+}
+async function connect(){
+  let d=null;try{d=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){}
+  if(!d){startLocal();return}
+  db=d;const timer=setTimeout(()=>banner('Saved data can’t be reached yet. It will appear when the connection answers.'),10000);
+  const ok=snap=>{if(!snap.metadata.fromCache){clearTimeout(timer);banner('')}S.live=true;schedule()};
+  const err=e=>{clearTimeout(timer);banner('Saved data stopped updating ('+esc(e.code||'error')+'). Reload the page to reconnect.')};
+  db.doc('gp/settings').onSnapshot(s=>{S.settings=s.exists?s.data():null;ok(s)},err);
+  for(const col of ['members','events','results'])db.collection(col).onSnapshot(q=>{S[col]=new Map(q.docs.map(x=>[x.id,x.data()]));ok(q)},err);
+}
+function banner(t){const b=$('#banner');b.textContent=t;b.classList.toggle('hidden',!t)}
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(tt);tt=setTimeout(()=>e.classList.add('hidden'),3200)}
+const saveSettings=c=>{const{agShare,specialBonus,otherLocPoints,seasonStart,seasonEnd,types,locations,specials}=c;return write('gp/settings',{agShare,specialBonus,otherLocPoints,seasonStart,seasonEnd,types,locations,specials})};
+function setEntry(eid,mid,entry){const doc=S.results.get(eid);const entries={...(doc&&doc.entries||{})};if(entry)entries[mid]=entry;else delete entries[mid];return write('results/'+eid,{entries})}
+
+/* ---------- views ---------- */
+const V={};let cur='',stView='overall';
+function schedule(){if(schedule.p)return;schedule.p=setTimeout(()=>{schedule.p=0;refresh()},16)}
+function refresh(){
+  const R=compute();
+  const nRes=[...S.results.values()].reduce((a,d)=>a+Object.keys(d.entries||{}).length,0);
+  const lead=[...R.per.values()].sort((a,b)=>b.total-a.total)[0];
+  $('#stats').innerHTML=[[S.members.size,'members'],[nRes,'results'],[TYPES.reduce((a,t)=>a+R.held[t].length,0),'events held'],[lead&&lead.total?esc(lead.m.firstName+' '+lead.m.lastName):'–','leader']].map(([b,s])=>`<div class="stat"><b>${typeof b==='number'?b:b}</b><span>${s}</span></div>`).join('');
+  const v=V[cur];if(v&&v.update&&S.live)v.update(R);
+}
+function route(){
+  let h=(location.hash||'#standings').slice(1);if(!V[h])h='standings';
+  document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+h?'page':'false'));
+  cur=h;$('#view').innerHTML=V[h].html();V[h].mount&&V[h].mount();refresh();
+}
+
+/* Standings */
+const views=c=>[['overall','Overall'],['M','Men'],['F','Women'],...TYPES.map(t=>[t,shortName(c,t)])];
+const publicName=m=>m?(String(m.firstName||'').trim()+' '+String(m.lastName||'').trim().charAt(0).toUpperCase()+(m.lastName?'.':'')).trim():'';
+/* Gold, silver and bronze trophy for the top three men and top three women in a table. */
+const CUP_COL=['#D4AF37','#A8A9AD','#CD7F32'],ORD=['1st','2nd','3rd'];
+const trophy=(n,g)=>{const l=ORD[n-1]+' '+(g==='F'?'woman':'man');return `<svg class="cup" width="17" height="17" viewBox="0 0 24 24" role="img" aria-label="${l}" style="vertical-align:-3px;margin-left:6px"><title>${l}</title><path fill="${CUP_COL[n-1]}" stroke="rgba(0,0,0,.35)" stroke-width="1" d="M6 3h12v2h3v2.5A3.5 3.5 0 0 1 17.6 11 6 6 0 0 1 13 14.9V18h3.5v3h-9v-3H11v-3.1A6 6 0 0 1 6.4 11 3.5 3.5 0 0 1 3 7.5V5h3V3zM5 7v.5A1.5 1.5 0 0 0 6.2 9 6 6 0 0 1 6 7.5V7H5zm13 0v.5a6 6 0 0 1-.2 1.5A1.5 1.5 0 0 0 19 7.5V7h-1z"/></svg>`};
+/* Top 10 parkrunners: runs at each Settings venue, runs elsewhere, total runs and different venues visited. */
+function topRunnersHTML(P,nameFn){
+  const L=P.c.locations;if(!P.top.length)return '<p class="empty">No parkrun results yet.</p>';
+  return `<div class="scroll"><table><thead><tr><th>Pos</th><th>Name</th>${L.map(l=>`<th class="n">${esc(l.name)}</th>`).join('')}<th class="n">Other</th><th class="n">Total</th><th class="n">Venues</th></tr></thead><tbody>${P.top.map(t=>`<tr><td class="pos">${t.pos}</td><td>${esc(nameFn(S.members.get(t.id)))}</td>${L.map(l=>`<td class="n">${t.by[normVenue(l.name)]||'–'}</td>`).join('')}<td class="n">${t.other||'–'}</td><td class="n tot">${t.score}</td><td class="n">${t.nv}</td></tr>`).join('')}</tbody></table></div>`;
+}
+/* Top 10 at each Settings venue, side by side on wide screens. */
+function venueTopsHTML(P,nameFn){
+  if(!P.byVenue.length)return '<p class="empty">No venues defined in Settings.</p>';
+  return `<div class="vcols">${P.byVenue.map(v=>`<div><h4>${esc(v.name)}</h4>${v.rows.length?`<div class="scroll"><table><thead><tr><th>Pos</th><th>Name</th><th class="n">Runs</th></tr></thead><tbody>${v.rows.map(t=>`<tr><td class="pos">${t.pos}</td><td>${esc(nameFn(S.members.get(t.id)))}</td><td class="n tot">${t.score}</td></tr>`).join('')}</tbody></table></div>`:`<p class="empty">Nobody has run at ${esc(v.name)} yet.</p>`}</div>`).join('')}</div>`;
+}
+const TOP_NOTE='Ranked by total parkruns. Other = runs at any venue not listed in Settings; Venues = different parkruns visited.';
+/* An event's number within its series (1, 2, 3… by date, counting events not yet held), matching the Events list. */
+const byDate=(a,b)=>(a.date||'9')<(b.date||'9')?-1:(a.date||'9')>(b.date||'9')?1:0;
+const eventNo=(R,e)=>[...R.evs.values()].filter(x=>x.type===e.type).sort(byDate).findIndex(x=>x.eid===e.eid)+1;
+/* Series whose table headings show event names (every event is different), and series with an attendance table. */
+const NAMED_COLS=['k10','half'],ATTEND=['crown','phoenix','k10','half'];
+/* Members attending each event in a series, every event listed (no names, safe for the public page). */
+function attendanceHTML(R,t){
+  const evs=[...R.evs.values()].filter(e=>e.type===t).sort(byDate);let sm=0,sf=0;
+  /* 10K/Half: only attended events, no No. column, most attended first. Crown/Phoenix: every event, date order. */
+  const named=NAMED_COLS.includes(t);
+  let list=evs.map((e,i)=>{const ids=Object.keys((S.results.get(e.eid)||{}).entries||{}).filter(id=>S.members.has(id));const f=ids.filter(id=>S.members.get(id).gender==='F').length,mm=ids.length-f,n=ids.length;const z=v=>n?v:'–',q=v=>n?v:-1;
+    return {ord:i+1,m:q(mm),f:q(f),tot:q(n),n,html:`<tr data-ord="${i+1}" data-m="${q(mm)}" data-f="${q(f)}" data-tot="${q(n)}">${named?'':`<td class="n">${i+1}</td>`}<td>${esc(e.name)}</td><td class="nw">${esc(fmtDate(e.date)||'Date to be confirmed')}</td><td class="n">${z(mm)}</td><td class="n">${z(f)}</td><td class="n tot">${z(n)}</td></tr>`}});
+  if(named)list=list.filter(x=>x.n);
+  for(const x of list){if(x.n){sm+=x.m;sf+=x.f}}
+  if(!list.length)return `<h3>Attendance</h3><p class="empty">${named?'No results yet.':'No events in this series yet.'}</p>`;
+  const k=named?'tot':'ord',d=named?-1:1;list.sort((a,b)=>(a[k]-b[k])*d||a.ord-b.ord);const th=(key,l,first)=>sortTh(key,l,first,k,d);
+  return `<h3>Attendance</h3><div class="scroll"><table class="att" data-sk="${k}" data-sd="${d}"><thead><tr>${named?'':th('ord','No.',1)}<th>Event</th><th>Date</th>${th('m','Men',-1)}${th('f','Women',-1)}${th('tot','Total',-1)}</tr></thead><tbody>${list.map(x=>x.html).join('')}</tbody><tfoot><tr>${named?'':'<td></td>'}<td><strong>All events</strong></td><td></td><td class="n">${sm}</td><td class="n">${sf}</td><td class="n tot">${sm+sf}</td></tr></tfoot></table></div><p class="note">Members with a result at each event${named?'':'; – means not yet held'}. Click a heading with ▲▼ to sort.</p>`;
+}
+/* Sortable column heading; rows carry data-<key> numbers, ties keep data-ord order. */
+const sortTh=(key,l,first,k,d)=>{const on=key===k;return `<th class="n" aria-sort="${on?(d>0?'ascending':'descending'):'none'}"><button class="sort" type="button" data-colsort="${key}" data-first="${first}">${l}<i>${on?(d>0?' ▲':' ▼'):''}</i></button></th>`};
+/* Client-side column sorting, shared by the app and the public page. */
+function colSortApply(t,k,d){var tb=t.tBodies[0];[].slice.call(tb.rows).sort(function(a,b){return (a.dataset[k]-b.dataset[k])*d||(a.dataset.ord-b.dataset.ord)}).forEach(function(r){tb.appendChild(r)});t.dataset.sk=k;t.dataset.sd=d;
+  t.querySelectorAll('button[data-colsort]').forEach(function(b){var on=b.dataset.colsort===k;b.parentNode.setAttribute('aria-sort',on?(d>0?'ascending':'descending'):'none');b.querySelector('i').textContent=on?(d>0?' ▲':' ▼'):''})}
+function colSort(b){var t=b.closest('table'),k=b.dataset.colsort,d=t.dataset.sk===k?-t.dataset.sd:+b.dataset.first;colSortApply(t,k,d);return [k,d]}
+/* Every result in a 10K/Half series, grouped by race (date order) and ranked within each race; filtered in the browser via select.evfilter. */
+function resultsHTML(R,view,opts){
+  const evs=R.held[view],nm=m=>esc(opts.name(m)),d=opts.detail;let body='',ord=0;
+  evs.forEach((e,k)=>{const rows=[];for(const p of R.per.values()){const i=p.series[view].items.find(x=>x.ev.eid===e.eid);if(i)rows.push({p,i})}
+    rows.sort((a,b)=>b.i.pts-a.i.pts||nameCmp(a.p.m,b.p.m)).forEach(r=>{ord++;body+=`<tr data-ev="${k}" data-ord="${ord}" data-date="${k}" data-pts="${r.i.pts}"><td>${nm(r.p.m)}</td><td>${esc(e.name)}</td><td class="nw">${esc(fmtDate(e.date))}</td>${d?`<td class="n">${esc(fmtTime(r.i.e.t))}</td><td class="n">${r.i.ag.toFixed(2)}%</td>`:''}<td class="n ${r.i.counted?'tot':'drop'}">${r.i.pts.toFixed(2)}</td></tr>`})});
+  if(!body)return '<h3>Results by event</h3><p class="empty">No results yet.</p>';
+  return `<h3>Results by event</h3><label class="evlab">Event <select class="evfilter"><option value="">All events</option>${evs.map((e,k)=>`<option value="${k}">${esc(e.name+(e.date?' · '+fmtDate(e.date):''))}</option>`).join('')}</select></label>
+<div class="scroll"><table class="evres" data-sk="date" data-sd="1"><thead><tr><th>Name</th><th>Event</th>${sortTh('date','Date',1,'date',1).replace('class="n"','')}${d?'<th class="n">Time</th><th class="n">Age grade</th>':''}${sortTh('pts','Points',-1,'date',1)}</tr></thead><tbody>${body}</tbody></table></div><p class="note">Click Date or Points to sort. Struck-through scores fall outside a member’s best results.</p>`;
+}
+/* Shows only the rows for the chosen event (shared by the app and the public page). */
+function evFilter(s){s.closest('label').nextElementSibling.querySelectorAll('tbody tr').forEach(function(r){r.hidden=s.value!==''&&r.dataset.ev!==s.value})}
+/* Builds one league table. opts.name(m) gives the displayed name; opts.detail adds times/age grades in hover titles (never in the public export). */
+function standingsHTML(view,R,opts){
+  const nm=m=>esc(opts.name(m));const ser=TYPES.includes(view);let ps=[...R.per.values()];
+  if(view==='M'||view==='F')ps=ps.filter(p=>p.m.gender===view);
+  const score=p=>ser?p.series[view].total:p.total;
+  const rows=rank(ps.filter(p=>score(p)>0).map(p=>({p,score:score(p)})).sort((a,b)=>b.score-a.score||a.p.m.lastName.localeCompare(b.p.m.lastName)||a.p.m.firstName.localeCompare(b.p.m.firstName)));
+  if(!rows.length)return {podium:'',table:'',empty:true};
+  const podium=`<div class="podium">${rows.slice(0,3).map(r=>`<div class="pod"><div class="bib">${r.pos}</div><div><b>${nm(r.p.m)}</b><span>${r.score.toFixed(2)} pts</span></div></div>`).join('')}</div>`;
+  const badge=s=>s.full?'<span class="badge">all events</span>':'';
+  const gpos=new Map();for(const g of ['M','F'])rank(rows.filter(r=>r.p.m.gender===g).map(r=>({p:r.p,score:r.score}))).forEach(x=>gpos.set(x.p.id,x.pos));
+  const cup=p=>{const n=gpos.get(p.id);return n&&n<=3?trophy(n,p.m.gender):''};
+  let head,body;
+  if(!ser){
+    head=`<th>Pos</th><th>Name</th><th>G</th>${TYPES.map(t=>`<th class="n">${esc(shortName(R.c,t))}</th>`).join('')}<th class="n">Total</th>`;
+    body=rows.map(r=>`<tr><td class="pos">${r.pos}</td><td><span class="nw">${nm(r.p.m)}${cup(r.p)}</span></td><td>${esc(r.p.m.gender)}</td>${TYPES.map(t=>{const s=r.p.series[t];return `<td class="n">${s.total?s.total.toFixed(2):'–'}${badge(s)}</td>`}).join('')}<td class="n tot">${r.score.toFixed(2)}</td></tr>`).join('');
+  }else if(view==='parkrun'){
+    head=`<th>Pos</th><th>Name</th><th class="n">Runs</th><th class="n">Counted</th><th class="n">Specials</th><th class="n">Best</th><th class="n">Total</th>`;
+    body=rows.map(r=>{const s=r.p.series.parkrun;return `<tr><td class="pos">${r.pos}</td><td><span class="nw">${nm(r.p.m)}${cup(r.p)}</span>${badge(s)}</td><td class="n">${s.items.length}</td><td class="n">${s.items.filter(i=>i.counted).length}</td><td class="n">${s.items.filter(i=>i.bonus).length}</td><td class="n">${s.items[0]?s.items[0].pts.toFixed(2):''}</td><td class="n tot">${r.score.toFixed(2)}</td></tr>`}).join('');
+  }else if(NAMED_COLS.includes(view)){
+    /* 10K and Half: many different races, so show each runner's best effort instead of a column per race. */
+    head=`<th>Pos</th><th>Name</th><th class="n">Races</th><th>Best effort</th><th class="n">Best points</th><th class="n">Total</th>`;
+    body=rows.map(r=>{const s=r.p.series[view],b=s.items[0];const tip=opts.detail&&b?` title="${esc(fmtTime(b.e.t)+' · '+b.ag.toFixed(2)+'% AG')}"`:'';
+      return `<tr><td class="pos">${r.pos}</td><td><span class="nw">${nm(r.p.m)}${cup(r.p)}</span>${badge(s)}</td><td class="n">${s.items.length}</td><td${tip}>${b?esc(b.ev.name)+(b.ev.date?` <span class="note">${esc(shortDate(b.ev.date))}</span>`:''):''}</td><td class="n">${b?b.pts.toFixed(2):''}</td><td class="n tot">${r.score.toFixed(2)}</td></tr>`}).join('');
+  }else{
+    const evs=R.held[view];
+    const fr=view==='frolic',dist=s=>[...s.items].sort((a,b)=>byDate(a.ev,b.ev)).map(i=>(+i.e.km>0?+i.e.km:i.ev.km)+' km').join(', ');
+    head=`<th>Pos</th><th>Name</th>${fr?'<th class="n">Distance</th>':''}${evs.map(e=>`<th class="n" title="${esc(e.name+(e.date?' · '+fmtDate(e.date):''))}">Event ${eventNo(R,e)}</th>`).join('')}<th class="n">Total</th>`;
+    body=rows.map(r=>{const s=r.p.series[view];return `<tr><td class="pos">${r.pos}</td><td><span class="nw">${nm(r.p.m)}${cup(r.p)}</span>${badge(s)}</td>${fr?`<td class="n">${esc(dist(s))}</td>`:''}${evs.map(e=>{const i=s.items.find(x=>x.ev.eid===e.eid);if(!i)return '<td class="n">–</td>';const tip=opts.detail?` title="${esc((i.e.km?i.e.km+' km · ':'')+fmtTime(i.e.t)+' · '+i.ag.toFixed(2)+'% AG')}"`:'';return `<td class="n ${i.counted?'':'drop'}"${tip}>${i.pts.toFixed(2)}</td>`}).join('')}<td class="n tot">${r.score.toFixed(2)}</td></tr>`}).join('');
+  }
+  return {podium,table:`<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`,empty:false};
+}
+/* Read-only Events and Scoring rules sections for the public page (no member data). */
+function publicEventsHTML(R){
+  const c=R.c;const races=TYPES.filter(t=>t!=='parkrun').map(t=>{const evs=[...S.events.values()].filter(e=>e.type===t).sort(byDate);
+    const heldIds=new Set(R.held[t].map(e=>e.eid));const ids=new Map([...S.events].map(([id,e])=>[e,id]));
+    const ent=ENTRY_TYPES.includes(t);
+    return `<h3>${esc(c.types[t].label)}${INFO_TYPES.includes(t)?' '+extLink(c.types[t].infoUrl,'Info','infolink'):''}</h3>`+(evs.length?`<div class="scroll"><table><thead><tr><th class="n">No.</th><th>Event</th><th>Date</th><th class="n">Distance</th>${ent?'<th>Entry information</th>':''}<th class="n">Results</th></tr></thead><tbody>${evs.map((e,i)=>{const id=ids.get(e);const n=Object.keys((S.results.get(id)||{}).entries||{}).filter(m=>S.members.has(m)).length;return `<tr><td class="n">${i+1}</td><td>${esc(e.name)}</td><td>${esc(fmtDate(e.date)||'Date to be confirmed')}</td><td class="n">${t==='frolic'?FROLIC_MIN+'–'+FROLIC_MAX+' km':esc(e.km)+' km'}</td>${ent?`<td>${extLink(e.url,'Enter here')||'–'}</td>`:''}<td class="n">${heldIds.has(id)?n:'–'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty">No events in this series yet.</p>')}).join('');
+  const sats=saturdays(c);
+  const specials=`<h3>Special parkruns</h3><p class="note">A bonus of ${esc(c.specialBonus)} points for running at the special venue on these dates.</p><div class="scroll"><table><thead><tr><th>Date</th><th>Special</th><th>Special venue</th></tr></thead><tbody>${[...c.specials].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).map(s=>`<tr><td>${esc(fmtDate(s.date))}</td><td>${esc(s.name||(MON[+String(s.date).split('-')[1]-1]||''))}</td><td>${esc(s.venue)}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<section class="view" id="events"><h2>Events</h2><p class="note">parkruns count every Saturday from ${esc(fmtDate(c.seasonStart))} to ${esc(fmtDate(c.seasonEnd))} (${sats.length} Saturdays).</p>${races}${specials}</section>`;
+}
+function publicStatsHTML(){
+  const P=parkrunStats(),c=P.c,fig=(b,s)=>`<div class="fig1"><b>${b}</b><span>${s}</span></div>`;
+  const figs=`<div class="figs">${fig(P.runners.size,'members have run a parkrun'+(S.members.size?' (of '+S.members.size+')':''))}${fig(P.runs,'parkruns run in total')}${fig(P.venues.length,'different venues visited')}${fig(P.dates.length,'Saturdays with club runners')}</div>`;
+  if(!P.runs)return `<section class="view" id="stats"><h2>parkrun stats</h2>${figs}<p class="empty">No parkrun results yet.</p></section>`;
+  const vs=P.venues.sort((a,b)=>b.runners.size-a.runners.size||b.runs-a.runs||a.name.localeCompare(b.name));
+  const table=`<div class="scroll"><table><thead><tr><th>Venue</th><th class="n">Members</th><th class="n">Runs</th><th class="n">Venue points</th><th class="n">Last visit</th><th>Fastest on last visit</th><th>Fastest recorded</th></tr></thead><tbody>${vs.map(v=>`<tr><td>${esc(v.name)}</td><td class="n">${v.runners.size}</td><td class="n">${v.runs}</td><td class="n">${locPoints(v.name,c)}</td><td class="n">${esc(fmtDate(v.last))}</td><td>${esc(v.fastest.map(id=>publicName(S.members.get(id))).join(', '))}</td><td>${v.recT?esc(v.rec.map(r=>publicName(S.members.get(r.id))+' ('+shortDate(r.d)+')').join(', ')):'–'}</td></tr>`).join('')}</tbody></table></div>`;
+  const max=Math.max(...P.dates.map(x=>x.n)),sp=new Set(c.specials.map(s=>s.date));
+  const bars=`<div class="bars">${P.dates.map(x=>`<div class="bar"><span class="bl">${esc(shortDate(x.d))}${sp.has(x.d)?' ★':''}</span><span class="bt"><span style="width:${Math.max(4,x.n/max*100)}%"></span></span><span class="bn">${x.n}</span></div>`).join('')}</div><p class="note">★ special parkrun date.</p>`;
+  return `<section class="view" id="stats"><h2>parkrun stats</h2>${figs}<h3>Top 10 parkrunners</h3><p class="note">${esc(TOP_NOTE)}</p>${topRunnersHTML(P,publicName)}<h3>Top 10 at each of our venues</h3>${venueTopsHTML(P,publicName)}<h3>All venues</h3>${table}<h3>Club runners each Saturday</h3>${bars}</section>`;
+}
+function publicRulesHTML(c){
+  const rows=TYPES.map(t=>{const x=c.types[t];return `<tr><td>${esc(x.label)}</td><td class="n">${t==='parkrun'?'By venue':t==='frolic'?esc(x.p5+' / '+x.p10+' / '+x.pHalf):esc(x.points)}</td><td class="n">${+x.bestN>0?esc(x.bestN):'All'}</td><td>${x.fullAll?'Yes':'No'}</td></tr>`}).join('');
+  const venues=c.locations.map(l=>`<tr><td>${esc(l.name)}</td><td class="n">${esc(l.points)}</td></tr>`).join('')+`<tr><td>Any other venue</td><td class="n">${esc(c.otherLocPoints)}</td></tr>`;
+  return `<section class="view" id="rules"><h2>Settings and scoring rules</h2>
+<p class="note">Every result scores <strong>${esc(c.agShare)}% of the runner’s age grade</strong> plus the fixed points for the event. Age grades use the ${esc(AGE_TABLES.edition)} age-grading factors, with each member’s age fixed at the start of the Grand Prix.</p>
+<div class="cols"><div><h3>Points per series</h3><div class="scroll"><table><thead><tr><th>Series</th><th class="n">Points</th><th class="n">Best N</th><th>All count*</th></tr></thead><tbody>${rows}</tbody></table></div>
+<p class="note">Only a member’s best N results in each series count towards their total. *Where “All count” is Yes, a member who runs every event held in that series has every score counted.</p></div>
+<div><h3>parkrun venue points</h3><div class="scroll"><table><thead><tr><th>Venue</th><th class="n">Points</th></tr></thead><tbody>${venues}</tbody></table></div>
+<p class="note">Special parkrun bonus: ${esc(c.specialBonus)} points, only for running at the special venue on a special parkrun date.</p>
+<h3>Finish Line Frolic</h3><p class="note">Runners choose a distance from ${FROLIC_MIN} to ${FROLIC_MAX} km. The age grade uses the distance run. Fixed points depend on the distance, rounded down:</p>
+<div class="scroll"><table><thead><tr><th>Distance run</th><th class="n">Points</th></tr></thead><tbody><tr><td>Up to 10 km</td><td class="n">${esc(c.types.frolic.p5)}</td></tr><tr><td>10 km up to a half marathon</td><td class="n">${esc(c.types.frolic.p10)}</td></tr><tr><td>Half marathon or further</td><td class="n">${esc(c.types.frolic.pHalf)}</td></tr></tbody></table></div></div></div>
+</section>`;
+}
+/* A complete standalone page for GitHub Pages: shortened surnames, points only, no member ids, times or ages. */
+function publicPageHTML(R){
+  const d=new Date();const stamp=fmtDate(today())+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  const leader=[...R.per.values()].sort((a,b)=>b.total-a.total)[0];
+  const nRes=[...R.per.values()].reduce((a,p)=>a+p.count,0);
+  const sections=views(R.c).map(([k,l],i)=>{const s=standingsHTML(k,R,{name:publicName,detail:false});return `<section class="view" id="${k==='M'?'men':k==='F'?'women':k}"><h2>${esc(l)}</h2>${s.empty?'<p class="empty">No scored results yet.</p>':s.podium+'<div class="scroll">'+s.table+'</div>'}${ATTEND.includes(k)?attendanceHTML(R,k):''}${NAMED_COLS.includes(k)?resultsHTML(R,k,{name:publicName,detail:false}):''}</section>`}).join('\n')+'\n'+publicStatsHTML()+'\n'+publicEventsHTML(R)+'\n'+publicRulesHTML(R.c);
+  const css=`:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1218);--ink:light-dark(#12161c,#e8ecf1);--muted:light-dark(#5a6472,#9ba5b3);--line:light-dark(#e2e6eb,#252c36);--panel:light-dark(#f3f5f8,#151b24);--band:light-dark(#1b3fd1,#16309a);--accent:#ff5a36}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.bib,.pos,.tot,.stat b{font-family:"Barlow Condensed",Barlow,sans-serif}
+header{background:#000;color:#fff;padding:26px max(5vw,16px) 20px}.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;justify-content:space-between}.brand{display:flex;align-items:center;gap:20px}
+.brand img{height:clamp(64px,9vw,104px);width:auto;filter:brightness(0) invert(1)}h1{font-size:clamp(32px,5vw,52px);line-height:1.02;margin:0;font-weight:800}
+h1 small{display:block;font:500 16px/1.4 Barlow,sans-serif;opacity:.85;margin-top:6px}.stats{display:flex;flex-wrap:wrap;gap:12px 28px}.stat b{display:block;font-size:32px;line-height:1}.stat span{font-size:14px;opacity:.85}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(5vw,16px);z-index:2}nav .wrap{display:flex;flex-wrap:wrap;gap:6px}
+nav a{padding:6px 14px;border:1px solid var(--line);border-radius:20px;color:var(--ink);text-decoration:none;font-weight:600;min-height:38px;display:inline-flex;align-items:center}
+nav a[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}nav a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{padding:20px max(5vw,16px) 48px}h2{font-size:30px;margin:6px 0 12px}
+.view{display:none}.view:target{display:block}#overall{display:block}.views:has(.view:target) #overall:not(:target){display:none}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}.pod{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;gap:14px;align-items:center;background:var(--panel)}
+.bib{font-weight:800;font-size:44px;line-height:1;color:var(--band)}.pod b{display:block;font-size:18px}.pod span{color:var(--muted);font-size:14px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos{font-weight:700;font-size:20px;width:3em}.tot{font-weight:700;font-size:19px}.drop{color:var(--muted);text-decoration:line-through}
+.badge{display:inline-block;font-size:12px;font-weight:600;color:#fff;background:var(--accent);border-radius:20px;padding:1px 8px;margin-left:6px;white-space:nowrap}
+.empty{color:var(--muted);padding:20px;border:1px dashed var(--line);border-radius:10px;text-align:center}.note{color:var(--muted);font-size:14px;max-width:75ch}
+footer{border-top:1px solid var(--line);padding:18px max(5vw,16px);color:var(--muted);font-size:14px}
+.sep{width:1px;background:var(--line);margin:4px 6px}h3{font-size:22px;margin:24px 0 8px;font-family:"Barlow Condensed",Barlow,sans-serif}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin:4px 0 8px}.fig1{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}.fig1 b{display:block;font:700 40px/1 "Barlow Condensed",sans-serif}.fig1 span{color:var(--muted);font-size:14px}
+.bars{display:grid;gap:4px;max-width:760px}.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:14px}.bl{white-space:nowrap;color:var(--muted)}.bt{height:16px;background:var(--panel);border-radius:3px;overflow:hidden}.bt span{display:block;height:100%;background:var(--band)}.bn{text-align:right;font-variant-numeric:tabular-nums}
+.nw{white-space:nowrap}th.wrap{white-space:normal;min-width:6em;max-width:10em;vertical-align:bottom}.infolink{display:inline-block;vertical-align:middle;margin-left:8px;padding:2px 12px;border:1px solid var(--line);border-radius:20px;font:600 14px/1.6 Barlow,sans-serif;color:var(--ink);text-decoration:none}.infolink:hover{background:var(--ink);color:var(--bg)}.evlab{display:inline-flex;gap:8px;align-items:center;margin:0 0 10px;font-weight:600}button.sort{all:unset;cursor:pointer;font:inherit;color:inherit}button.sort:focus-visible{outline:3px solid var(--accent);outline-offset:2px}button.sort i{font-style:normal}.evlab select{font:inherit;font-weight:400;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);max-width:100%}.vcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px 28px;align-items:start}.vcols h4{margin:8px 0 4px;font-size:17px}#rules td:first-child{white-space:nowrap}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:8px 32px;align-items:start}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.podium{grid-template-columns:minmax(0,1fr)}.bib{font-size:34px}}`;
+  return `<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RRC Grand Prix 2027 Standings</title>
+<meta name="description" content="Rochford Running Club Grand Prix 2027 league standings">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+${css}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><div class="brand"><img src="logo.webp" alt="Rochford Running Club logo" width="2000" height="1661"><h1>RRC Grand Prix 2027<small>Rochford Running Club · league standings</small></h1></div>
+<div class="stats"><div class="stat"><b>${R.per.size}</b><span>members</span></div><div class="stat"><b>${nRes}</b><span>results</span></div><div class="stat"><b>${TYPES.reduce((a,t)=>a+R.held[t].length,0)}</b><span>events held</span></div><div class="stat"><b>${leader&&leader.total?esc(publicName(leader.m)):'–'}</b><span>leader</span></div></div></div></header>
+<nav aria-label="Tables"><div class="wrap">${views(R.c).map(([k,l])=>`<a href="#${k==='M'?'men':k==='F'?'women':k}">${esc(l)}</a>`).join('')}<span class="sep" aria-hidden="true"></span><a href="#stats">parkrun stats</a><span class="sep" aria-hidden="true"></span><a href="#events">Events</a><span class="sep" aria-hidden="true"></span><a href="#rules">Settings</a></div></nav>
+<main><div class="wrap">
+<div class="views">
+${sections}
+</div></div></main>
+<footer><div class="wrap">Rochford Running Club · Grand Prix 2027 · updated ${esc(stamp)}</div></footer>
+<script>
+{const set=()=>{const h=location.hash.slice(1)||'overall';document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+h?'true':'false'))};addEventListener('hashchange',set);set()}
+${evFilter.toString()}
+${colSortApply.toString()}
+${colSort.toString()}
+document.addEventListener('change',function(e){if(e.target.matches('select.evfilter'))evFilter(e.target)});
+document.addEventListener('click',function(e){var b=e.target.closest('button[data-colsort]');if(b)colSort(b)});
+<\/script>
+</body>
+</html>
+`;
+}
+const evFilterSel={},colSortSel={};
+V.standings={
+  html:()=>`<h2>League standings</h2><p class="lead">Each result scores 10% of the age grade plus the event’s fixed points. Struck-through scores fall outside a member’s best N; <span class="badge">all events</span> marks full attendance where every score counts.</p>
+  <div class="chips" id="chips"></div><div id="podium"></div><div class="scroll" id="table"></div><div id="attend"></div><div id="evres"></div>
+  <p class="note" style="margin-top:18px">Public website copy with shortened surnames: <a href="#setup">Settings → Public standings page</a>.</p>`,
+  mount(){},
+  update(R){
+    $('#chips').innerHTML=views(R.c).map(([k,l])=>`<button type="button" data-v="${k}" aria-pressed="${k===stView}">${esc(l)}</button>`).join('');
+    $('#chips').onclick=e=>{const b=e.target.closest('button');if(b){stView=b.dataset.v;refresh()}};
+    const s=standingsHTML(stView,R,{name:nameOf,detail:true});
+    $('#podium').innerHTML=s.podium;
+    $('#table').innerHTML=s.empty?`<div class="empty">${S.members.size?'No scored results yet for this table. Add results under Enter results or Import results.':'No members yet. Start by adding members, then enter results.'}</div>`:s.table;
+    $('#attend').innerHTML=ATTEND.includes(stView)?attendanceHTML(R,stView):'';
+    $('#evres').innerHTML=NAMED_COLS.includes(stView)?resultsHTML(R,stView,{name:nameOf,detail:true}):'';
+    const fs=$('#evres select.evfilter');if(fs){const v=evFilterSel[stView]||'';if([...fs.options].some(o=>o.value===v)){fs.value=v;evFilter(fs)}
+      fs.onchange=()=>{evFilterSel[stView]=fs.value;evFilter(fs)}}
+    /* Re-apply the sort chosen per table, and remember new choices. */
+    for(const [box,tag] of [['#attend','att'],['#evres','res']]){const tb=$(box+' table[data-sk]');if(!tb)continue;const key=stView+':'+tag,sv=colSortSel[key];
+      if(sv&&tb.querySelector(`button[data-colsort="${sv[0]}"]`))colSortApply(tb,sv[0],sv[1]);
+      $(box).onclick=e=>{const b=e.target.closest('button[data-colsort]');if(b)colSortSel[key]=colSort(b)}}
+  }
+};
+
+/* Enter results */
+let selEvent='';
+const eventOptions=(R,sel)=>{const groups=TYPES.map(t=>{const evs=[...R.evs.values()].filter(e=>e.type===t).sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1);if(!evs.length)return '';return `<optgroup label="${esc(R.c.types[t].label)}">${evs.map(e=>`<option value="${esc(e.eid)}" ${e.eid===sel?'selected':''}>${esc((t==='parkrun'?'':e.name+' · ')+fmtDate(e.date))}${e.special?' ★ '+esc(e.spName||'special'):''}</option>`).join('')}</optgroup>`}).join('');return groups};
+const venueList=()=>{const c=cfg();const set=new Set(c.locations.map(l=>l.name));for(const d of S.results.values())for(const e of Object.values(d.entries||{}))if(e.loc)set.add(e.loc);return [...set].sort().map(v=>`<option value="${esc(v)}">`).join('')};
+function defaultEvent(R){const t=today();const evs=[...R.evs.values()].filter(e=>e.date).sort((a,b)=>a.date<b.date?-1:1);const past=evs.filter(e=>e.date<=t);return (past.pop()||evs[0]||{}).eid||''}
+V.results={
+  html:()=>`<h2>Enter results</h2><p class="lead">Pick an event, then add each member’s finish time. Age grade is calculated from the WMA 2025 road tables using the member’s fixed age; you can type a grade to override it.</p>
+  <div class="panel"><div class="row"><label style="flex:1 1 280px">Event<select id="ev"></select></label></div>
+  <div class="row" style="margin-top:12px"><label style="flex:1 1 200px">Member<select id="rm"></select></label><label>Time<input id="rt" placeholder="mm:ss" size="8" inputmode="numeric"></label>
+  <label id="rlw">parkrun venue<input id="rl" list="venues" value="Hockley Woods" size="16"></label><label id="rkw" class="hidden">Distance run (5–45 km)<input id="rk" type="number" min="5" max="45" step="any" list="frolickm" style="width:7em"></label>${frolicList}<label>Age grade % (optional)<input id="ra" size="8" inputmode="decimal"></label><button id="radd" type="button">Add result</button><button id="rcancel" type="button" class="ghost hidden">Cancel</button></div>
+  <p class="preview" id="rprev"></p><datalist id="venues"></datalist></div><h3 id="rh"></h3><div class="scroll" id="rtable"></div>`,
+  mount(){
+    const go=()=>this.preview();['#rm','#rt','#rl','#ra','#rk'].forEach(s=>$(s).addEventListener('input',go));
+    const endEdit=()=>{$('#radd').textContent='Add result';$('#rcancel').classList.add('hidden');$('#rm').disabled=false;$('#rt').value='';$('#ra').value='';$('#rprev').textContent=''};
+    $('#rcancel').onclick=()=>{endEdit();$('#rm').value=''};
+    $('#ev').addEventListener('change',e=>{selEvent=e.target.value;endEdit();refresh()});
+    $('#radd').onclick=()=>{const editing=$('#rm').disabled;const R=compute();const ev=R.evs.get(selEvent),mid=$('#rm').value,t=parseTime($('#rt').value),ag=parseFloat($('#ra').value);
+      if(!ev||!mid)return toast('Choose an event and a member');if(!t&&!(ag>0))return toast('Enter a time like 23:45 or 1:42:10');
+      const entry={t};if(ag>0)entry.ag=ag;if(ev.type==='parkrun')entry.loc=$('#rl').value.trim()||'Hockley Woods';
+      if(ev.type==='frolic'){const k=parseFloat($('#rk').value);if(!frolicOk(k))return toast('Enter the distance run, from 5 to 45 km');entry.km=k}
+      setEntry(ev.eid,mid,entry);toast((editing?'Updated ':'Saved ')+nameOf(S.members.get(mid)));endEdit();if(editing)$('#rm').value='';$('#rm').focus()};
+    $('#rtable').onclick=e=>{const ed=e.target.closest('button[data-edit]');
+      if(ed){const id=ed.dataset.edit,en=((S.results.get(selEvent)||{}).entries||{})[id];if(!en)return;
+        $('#rm').value=id;$('#rm').disabled=true;$('#rt').value=fmtTime(en.t);$('#ra').value=en.ag||'';if(en.loc)$('#rl').value=en.loc;$('#rk').value=en.km||'';
+        $('#radd').textContent='Save changes';$('#rcancel').classList.remove('hidden');this.preview();$('#rt').focus();$('#rt').select();window.scrollTo({top:0});return}
+      const b=e.target.closest('button[data-del]');if(!b)return;if(b.dataset.armed){setEntry(selEvent,b.dataset.del,null);toast('Result removed')}else{b.dataset.armed=1;b.textContent='Confirm'}};
+  },
+  preview(){const R=compute();const ev=R.evs.get(selEvent),m=S.members.get($('#rm').value),t=parseTime($('#rt').value),ag=parseFloat($('#ra').value);
+    if(!ev||!m||(!t&&!(ag>0))){$('#rprev').textContent='';return}const k=parseFloat($('#rk').value);
+    if(ev.type==='frolic'&&!frolicOk(k)){$('#rprev').textContent='Enter the distance run (5–45 km) to see the age grade';return}
+    const sc=scoreEntry(ev,m,{t,ag:ag>0?ag:0,loc:$('#rl').value,km:ev.type==='frolic'?k:0},R.c);
+    $('#rprev').textContent=sc?`${ev.type==='frolic'?k+' km · ':''}${sc.ag.toFixed(2)}% age grade → ${sc.base.toFixed(2)} + ${sc.fixed} ${sc.band?'('+FROLIC_BAND[sc.band]+' points)':'fixed'}${sc.bonus?' + '+sc.bonus+' special':''} = ${sc.pts.toFixed(2)} pts`:''},
+  update(R){
+    if(!R.evs.has(selEvent))selEvent=defaultEvent(R);
+    if(document.activeElement!==$('#ev'))$('#ev').innerHTML=eventOptions(R,selEvent);
+    const keep=$('#rm').value;$('#rm').innerHTML='<option value="">Choose member…</option>'+membersSorted().map(([id,m])=>`<option value="${esc(id)}" ${id===keep?'selected':''}>${esc(m.lastName+', '+m.firstName)}</option>`).join('');
+    $('#venues').innerHTML=venueList();
+    const ev=R.evs.get(selEvent);$('#rlw').classList.toggle('hidden',!ev||ev.type!=='parkrun');$('#rkw').classList.toggle('hidden',!ev||ev.type!=='frolic');
+    if(!['#rm','#rt','#rk','#ra','#rl','#radd'].some(s=>document.activeElement===$(s)))this.preview();
+    if(!ev){$('#rh').textContent='';$('#rtable').innerHTML='<div class="empty">No events yet. Add races under Events.</div>';return}
+    $('#rh').textContent=(ev.type==='parkrun'?ev.name:ev.name+' · '+fmtDate(ev.date))+(ev.special?' · '+(ev.spName?ev.spName+' special':'special')+' at '+ev.special:'');
+    const ent=(S.results.get(ev.eid)||{}).entries||{};const ids=Object.keys(ent).sort((a,b)=>(ent[a].t||9e9)-(ent[b].t||9e9));
+    if(!ids.length){$('#rtable').innerHTML='<div class="empty">No results for this event yet.</div>';return}
+    $('#rtable').innerHTML=`<table><thead><tr><th>Member</th><th class="n">Time</th>${ev.type==='parkrun'?'<th>Venue</th>':''}${ev.type==='frolic'?'<th class="n">Distance</th>':''}<th class="n">Age grade</th><th class="n">Points</th><th></th></tr></thead><tbody>${ids.map(id=>{const m=S.members.get(id);const sc=m?scoreEntry(ev,m,ent[id],R.c):null;return `<tr><td>${esc(nameOf(m))}</td><td class="n">${esc(fmtTime(ent[id].t))}</td>${ev.type==='parkrun'?`<td>${esc(ent[id].loc||'')}</td>`:''}${ev.type==='frolic'?`<td class="n">${esc(ent[id].km||ev.km)} km</td>`:''}<td class="n">${sc?sc.ag.toFixed(2)+'%':''}${ent[id].ag?' ✎':''}</td><td class="n">${sc?sc.pts.toFixed(2):''}${sc&&sc.bonus?' <span class="badge">special</span>':''}</td><td class="n"><button class="small ghost" type="button" data-edit="${esc(id)}">Edit</button> <button class="small danger" type="button" data-del="${esc(id)}">Remove</button></td></tr>`}).join('')}</tbody></table>`;
+    this.preview();
+  }
+};
+
+/* Import results (any event, or several events from one file) */
+let impRows=[],impEvent='';
+const normName=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+/* One CSV or tab-separated row into cells, honouring "quoted, fields" and "" escapes. */
+function splitRow(l){const d=l.includes('\t')?'\t':',';const out=[];let cur='',q=false;
+  for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}else if(ch==='"'&&!cur.trim())q=true;else if(ch===d){out.push(cur.trim());cur=''}else cur+=ch}
+  out.push(cur.trim());return out}
+function matchMember(text){const t=' '+normName(text)+' ';let best=null,len=0;for(const [id,m] of S.members){const f=normName(m.firstName),l=normName(m.lastName);for(const k of [f+' '+l,l+' '+f,...(m.aka||[]).map(normName)]){if(k.trim()&&t.includes(' '+k+' ')&&k.length>len){best=id;len=k.length}}}return best}
+/* Soft matching: same surname (or one letter out with the same first name), first names compared via nicknames. */
+const NICKS=[['steve','stephen','steven','stevie'],['dave','david','davey'],['mike','michael','mick','mickey'],['chris','christopher','christine','christina','kris'],['jim','jimmy','james','jamie'],['rob','robert','bob','bobby','robbie','bert'],['bill','will','william','billy','willie','liam'],['tom','thomas','tommy'],['dan','daniel','danny'],['matt','matthew','mat'],['andy','andrew','drew'],['tony','anthony','ant'],['pete','peter'],['sam','samuel','samantha','sammy'],['alex','alexander','alexandra','alexa','sandy','lexi'],['liz','beth','elizabeth','lizzie','eliza','betty','libby'],['kate','katie','katherine','catherine','kathryn','kath','cath','cathy','kathy','kat'],['sue','susan','suzanne','susie','suzy'],['jo','joanne','joanna','joe','joseph','josephine','jos'],['jen','jenny','jennifer','jenn'],['becky','rebecca','becca','bex'],['nicky','nicola','nicole','nikki','nick','nicholas'],['debbie','deborah','debra','deb'],['mandy','amanda'],['vicky','victoria','vikki','tori'],['ben','benjamin','benny'],['ed','edward','eddie','ted','edd'],['jon','john','jonathan','johnny','jack'],['rich','richard','rick','ricky','dick'],['phil','philip','phillip'],['greg','gregory'],['ken','kenneth','kenny'],['ron','ronald','ronnie'],['geoff','geoffrey','jeff'],['al','alan','allan','allen','alistair'],['pat','patrick','patricia','paddy','trish'],['maggie','margaret','meg','peggy'],['jackie','jacqueline','jacqui','jacky'],['gill','gillian','jill'],['val','valerie'],['di','diane','diana'],['lou','louise','louisa','lucy'],['ellie','eleanor','elle','ella'],['charlie','charles','charlotte','chas']];
+const lev1=(a,b)=>{if(a===b)return true;if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;return a.slice(i+1)===b.slice(i+1)||a.slice(i)===b.slice(i+1)||a.slice(i+1)===b.slice(i)};
+const nickPair=(a,b)=>NICKS.some(g=>g.includes(a)&&g.includes(b));
+function softMatches(name){const tk=normName(name).split(' ').filter(Boolean);if(tk.length<2)return [];const first=tk[0],out=[];
+  for(const [id,m] of S.members){const lt=normName(m.lastName).split(' ').filter(Boolean),f=normName(m.firstName).split(' ')[0]||'';if(!lt.length||!f)continue;
+    const tail=tk.slice(-lt.length).join(' '),same=tail===lt.join(' ');
+    if(!same){if(lt.length===1&&f===first&&lev1(tk[tk.length-1],lt[0]))out.push({id,level:'likely'});continue}
+    const likely=f===first||nickPair(f,first)||(first.length>=2&&f.length>=2&&(f.startsWith(first)||first.startsWith(f)))||(f.length>=3&&first.length>=3&&f.slice(0,3)===first.slice(0,3));
+    out.push({id,level:likely?'likely':'possible'})}
+  return out.sort((a,b)=>(a.level===b.level?0:a.level==='likely'?-1:1)||nameCmp(S.members.get(a.id),S.members.get(b.id)))}
+/* The runner's name in a results row: first cell with letters that isn't a club or a time. */
+function runnerName(line){const cells=line.includes('\t')?splitRow(line):[line];
+  for(const c of cells){const x=c.replace(/\d{1,2}:\d{2}(:\d{2})?/g,'').trim();if(/[a-z]/i.test(x)&&!/\bclub\b|^rrc$/i.test(x))return cells.length>1?x:x.replace(/\b(rochford running club|rrc)\b/ig,'').replace(/\b\d+\b/g,'').replace(/\s{2,}/g,' ').trim()}
+  return ''}
+const parseDate=s=>{s=String(s||'').trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')}return ''};
+function resolveEvent(name,date,loc,R){
+  const n=normName(name),evs=[...R.evs.values()];
+  if(n&&!/parkrun/.test(n)){const hits=evs.filter(e=>e.type!=='parkrun'&&normName(e.name)===n);if(hits.length===1)return hits[0].eid;const d=hits.find(e=>e.date===date);if(d)return d.eid;if(hits.length)return ''}
+  if(date&&(/parkrun/.test(n)||(!n&&loc)))return 'pr-'+date;
+  if(date&&!n){const byDate=evs.filter(e=>e.type!=='parkrun'&&e.date===date);if(byDate.length===1)return byDate[0].eid}
+  return '';
+}
+/* Pasted web pages: markdown links become their text, URLs and sort arrows go. */
+const cleanLine=l=>String(l).replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/https?:\/\/\S+/g,'').replace(/[↓↑]/g,'').trim();
+/* First date mentioned in a paste (the consolidated club report states its date near the top). */
+const MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
+function findDate(text){const found=[];let m;const t=String(text);
+  for(const re of [/\b(\d{4})-(\d{2})-(\d{2})\b/g]){while((m=re.exec(t)))found.push([m.index,`${m[1]}-${m[2]}-${m[3]}`])}
+  for(const re of [/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g]){while((m=re.exec(t)))found.push([m.index,`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`])}
+  const re3=/\b(\d{1,2})(?:st|nd|rd|th)?\s+(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{4})\b/gi;while((m=re3.exec(t)))found.push([m.index,`${m[3]}-${String(MONTHS.indexOf(m[2].toLowerCase())+1).padStart(2,'0')}-${m[1].padStart(2,'0')}`]);
+  found.sort((a,b)=>a[0]-b[0]);const ok=found.find(f=>!isNaN(new Date(f[1]+'T12:00:00')));return ok?ok[1]:''}
+/* A section heading such as "Hockley Woods parkrun" or "Lloyd parkrun, Croydon" → venue name, else ''. */
+function venueHeading(l){if(!/\bparkrun\b/i.test(l)||/\d{1,2}:\d{2}/.test(l)||/^(view full results|a total of)/i.test(l)||l.split(/\s+/).length>6)return '';
+  const tidy=s=>s.replace(/\s{2,}/g,' ').replace(/^[\s,–-]+|[\s,–-]+$/g,'');const p=l.split(/\bparkrun\b/i);
+  return tidy(p[0])||tidy(p.slice(1).join(' ').split(',')[0])}
+function parseImport(text,venue,fixedEid,R){
+  const lines=text.split(/\r?\n/).map(cleanLine).filter(Boolean);const none=Object.assign([],{date:findDate(text),ignored:0});if(!lines.length)return none;
+  const timeRe=/(?:^|[^\d:])(\d{1,2}:\d{2}(?::\d{2})?)(?![\d:])/,agRe=/(\d{1,3}(?:\.\d+)?)\s*%/;
+  const split=splitRow;
+  const hdr=split(lines[0]).map(s=>s.toLowerCase());
+  if(hdr.length>1&&hdr.some(h=>/time/.test(h))&&hdr.some(h=>/name|first|last|parkrunner/.test(h))){
+    const ix=re=>hdr.findIndex(h=>re.test(h));
+    const iN=ix(/^(name|full ?name|runner|member|parkrunner)$/),iF=ix(/first/),iL=ix(/last|surname/),iT=ix(/time/),iV=ix(/venue|location|course|where/),iE=ix(/^(event|race|series|event name)$/),iD=ix(/date/),iA=ix(/grade|^ag/),iK=ix(/distance|^km|^dist/);
+    /* Only rows that match an existing member are kept; everyone else is counted and ignored. */
+    const all=lines.slice(1).map(l=>{const c=split(l);const nm=iN>=0?c[iN]:((c[iF]||'')+' '+(c[iL]||'')).trim();const ag=parseFloat(String(c[iA]??'').replace('%',''));
+      const loc=(iV>=0&&c[iV])||'';const date=iD>=0?parseDate(c[iD]):'';
+      const eid=fixedEid||resolveEvent(iE>=0?c[iE]:'',date,loc,R);
+      return soften({raw:[iE>=0?c[iE]:'',date?fmtDate(date):'',nm].filter(Boolean).join(' · '),name:nm,mid:matchMember(nm)||'',t:parseTime(c[iT]),ag:iA>=0&&ag>0?ag:0,loc:loc||venue,eid,km:iK>=0?parseFloat(String(c[iK]||'').replace(/km/i,''))||0:0})});
+    return Object.assign(all.filter(r=>r.mid),{date:none.date,ignored:all.filter(r=>!r.mid).length});
+  }
+  /* Free text, e.g. parkrun's consolidated club report: venue headings start each section; member rows take the latest heading. */
+  const out=[],used=new Set();let cur='',ignored=0;
+  for(let i=0;i<lines.length;i++){const mid=matchMember(lines[i]);
+    if(!mid){const v=venueHeading(lines[i]);if(v){cur=v;continue}
+      if(!used.has(i)&&timeRe.test(lines[i])){const nm=runnerName(lines[i]),r=soften({raw:lines[i],name:nm,mid:'',t:parseTime(lines[i].match(timeRe)[1]),ag:0,loc:cur||venue,eid:fixedEid,km:0});const a=lines[i].match(agRe);if(a)r.ag=parseFloat(a[1]);if(r.mid)out.push(r);else ignored++}
+      continue}
+    let win=lines[i],j=i;used.add(i);
+    while(!timeRe.test(win)&&j<i+8&&j+1<lines.length&&!matchMember(lines[j+1])&&!venueHeading(lines[j+1])){j++;win+=' | '+lines[j];used.add(j)}
+    const tm=win.match(timeRe),a=win.match(agRe);out.push({raw:lines[i],name:runnerName(lines[i]),mid,match:'exact',on:true,cands:[],t:tm?parseTime(tm[1]):0,ag:a?parseFloat(a[1]):0,loc:cur||venue,eid:fixedEid,km:0})}
+  return Object.assign(out,{date:none.date,ignored});
+}
+/* Marks a row exact, or fills in soft-match candidates (pre-selecting the best one, unticked). */
+function soften(r){if(r.mid)return Object.assign(r,{match:'exact',on:true,cands:[]});const c=softMatches(r.name);
+  return Object.assign(r,c.length?{mid:c[0].id,match:c[0].level,on:false,cands:c}:{match:'',on:false,cands:[]})}
+/* Adds parkrun dates used by import rows that aren't in the season list yet, so they can be chosen and saved. */
+function withPrDates(R,rows){for(const r of rows){const m=/^pr-(\d{4}-\d{2}-\d{2})$/.exec(r.eid||'');if(m&&!R.evs.has(r.eid))R.evs.set(r.eid,{eid:r.eid,type:'parkrun',name:'parkrun '+shortDate(m[1]),date:m[1],km:5,special:(R.c.specials.find(s=>s.date===m[1])||{}).venue||'',spName:(R.c.specials.find(s=>s.date===m[1])||{}).name||''})}return R}
+V.import={
+  html:()=>`<h2>Import results</h2><p class="lead">Bring in a whole event’s results at once, or a file covering several events. For parkrun, open the results page for the venue and date (or the club’s consolidated report), select the table, copy and paste it below; parkrun’s own age grade is used when it’s in the paste. Club members are found by name.</p>
+  <div class="panel"><div class="row"><label style="flex:1 1 280px">Event<select id="iev"></select></label><label id="idw">parkrun date<input id="idate" type="date"></label><label id="ivw">parkrun venue if the paste doesn’t say<input id="ivenue" list="venues" value="Hockley Woods" size="18"></label><label>Or load a CSV file<input id="ifile" type="file" accept=".csv,.txt,text/csv"></label></div>
+  <div id="iconfirm" class="row hidden" role="alertdialog" aria-labelledby="iconfmsg" style="margin-top:10px;align-items:center;padding:10px 12px;border:1px solid var(--accent,#c00);border-radius:8px"><span id="iconfmsg" style="flex:1 1 300px">Are you sure? Changing the import type clears the pasted results and anything found below.</span><button id="iconfyes" type="button" class="danger">Yes, change and clear</button><button id="iconfno" type="button" class="ghost">Cancel</button></div>
+  <label style="margin-top:12px">Pasted results<textarea id="itext" placeholder="Paste a results table, or CSV such as:&#10;event,date,name,time,venue,age grade&#10;Crown to 5K #1,,Jane Smith,22:41,,&#10;parkrun,24/04/2027,Jane Smith,23:05,Hockley Woods,68.2%"></textarea></label>
+  <p class="note" id="ihelp"></p>
+  <div class="row" style="margin-top:10px"><button id="iread" type="button">Find club members</button><span class="note" id="inote"></span></div><datalist id="venues"></datalist></div>
+  <div id="ireview"></div>`,
+  mount(){
+    const R=compute();if(!impEvent||(impEvent!=='*'&&impEvent!=='pr*'&&!R.evs.has(impEvent)))impEvent='pr*';
+    const fill=()=>{const R2=compute();$('#iev').innerHTML=`<option value="*" ${impEvent==='*'?'selected':''}>Several events (file has event and date columns)</option><option value="pr*" ${impEvent==='pr*'?'selected':''}>parkrun on a date from the paste or typed (any date)</option>`+eventOptions(R2,impEvent);this.help()};fill();this.fill=fill;
+    $('#venues').innerHTML=venueList();
+    let pendingEv=null;const hideConf=()=>{pendingEv=null;$('#iconfirm').classList.add('hidden')};
+    $('#iev').onchange=e=>{const v=e.target.value;if(v===impEvent)return hideConf();
+      if($('#itext').value.trim()||impRows.length){pendingEv=v;e.target.value=impEvent;$('#iconfirm').classList.remove('hidden');$('#iconfyes').focus();return}
+      hideConf();impEvent=v;this.help()};
+    $('#iconfno').onclick=()=>{hideConf();$('#iev').focus()};
+    $('#iconfyes').onclick=()=>{if(pendingEv===null)return hideConf();impEvent=pendingEv;hideConf();
+      $('#itext').value='';$('#ifile').value='';$('#inote').textContent='';impRows=[];if($('#idate').dataset.auto){$('#idate').value='';delete $('#idate').dataset.auto}
+      $('#iev').value=impEvent;this.review();this.help();$('#iev').focus()};
+    $('#ifile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#itext').value=r.result};r.readAsText(f)};
+    $('#iread').onclick=()=>{const R2=compute();const anyDate=impEvent==='*'||impEvent==='pr*';
+      const rows=parseImport($('#itext').value,$('#ivenue').value.trim()||'Hockley Woods',anyDate?'':impEvent,R2);
+      /* Date: the paste's own date fills the date box; rows without an event then go to that parkrun date (listed or not). */
+      const di=$('#idate');if(anyDate&&rows.date&&(!di.value||di.dataset.auto)){di.value=rows.date;di.dataset.auto='1'}const d=anyDate?$('#idate').value:'';
+      if(d)rows.forEach(r=>{if(!r.eid)r.eid='pr-'+d});
+      const picked=R2.evs.get(impEvent),warn=picked&&picked.type==='parkrun'&&rows.date&&rows.date!==picked.date?` The paste is for ${fmtDate(rows.date)}, not ${fmtDate(picked.date)}: choose “parkrun on a date from the paste” above to use its date.`:'';
+      /* A soft match shouldn't default to someone already matched exactly in the same paste. */
+      const taken=new Set(rows.filter(r=>r.match==='exact').map(r=>r.mid));rows.forEach(r=>{if(r.match!=='exact'&&taken.has(r.mid)){const alt=r.cands.find(c=>!taken.has(c.id));if(alt){r.mid=alt.id;r.match=alt.level}}});
+      impRows=rows;const ex=rows.filter(r=>r.match==='exact').length,soft=rows.length-ex,miss=impRows.filter(r=>!r.eid).length,ig=rows.ignored?`, ${rows.ignored} not in Members (ignored)`:'';
+      $('#inote').textContent=(impRows.length?`${ex} exact match${ex===1?'':'es'}${soft?`, ${soft} to check (tick Import to include)`:''}${ig}${miss?', '+miss+' need an event choosing':''}. Check below, then save.`:'No club members found'+ig+'. Check names match the Members list.')+warn;this.review()};
+    $('#idate').onchange=()=>{delete $('#idate').dataset.auto;if(impRows.length&&(impEvent==='pr*'||impEvent==='*')){const d=$('#idate').value;impRows.forEach(r=>{if(!r.eid||/^pr-/.test(r.eid))r.eid=d?'pr-'+d:''});this.review()}};
+    $('#ireview').addEventListener('change',e=>{const el=e.target,i=+el.dataset.i,k=el.dataset.k;if(!impRows[i])return;const r=impRows[i];
+      if(k==='on'){r.on=el.checked;return}
+      if(k==='t')r.t=parseTime(el.value);else if(k==='ag'||k==='km')r[k]=parseFloat(el.value)||0;else r[k]=el.value;
+      if(k==='mid'){r.on=!!el.value;if(r.match!=='exact'&&el.value)r.picked=true;const cb=$(`#ireview input[data-k="on"][data-i="${i}"]`);if(cb)cb.checked=r.on}
+      if(k==='eid')this.review()});
+    $('#ireview').addEventListener('click',e=>{
+      if(e.target.id==='itickl'||e.target.id==='iuntick'){const on=e.target.id==='itickl';impRows.forEach(r=>{if(r.match==='likely'&&on)r.on=true;if(r.match!=='exact'&&!on)r.on=false});this.review();return}
+      if(e.target.id!=='isave')return;const R2=withPrDates(compute(),impRows);const byEv=new Map(),akas=new Map();let n=0,skip=0;
+      for(const r of impRows){const ev=R2.evs.get(r.eid);if(!r.on||!ev||!r.mid||(!r.t&&!(r.ag>0))||(ev.type==='frolic'&&!frolicOk(r.km))){skip++;continue}
+        if(!byEv.has(ev.eid)){const doc=S.results.get(ev.eid);byEv.set(ev.eid,{...(doc&&doc.entries||{})})}
+        const en={t:r.t};if(ev.type==='parkrun')en.loc=r.loc||'Hockley Woods';if(ev.type==='frolic')en.km=r.km;if(r.ag>0)en.ag=r.ag;byEv.get(ev.eid)[r.mid]=en;n++;
+        /* Remember confirmed soft matches as an alias, so the same name matches exactly next time. */
+        if(r.match!=='exact'&&r.name){const a=normName(r.name),m=S.members.get(r.mid);if(m&&a&&a!==normName(m.firstName+' '+m.lastName)&&!(m.aka||[]).map(normName).includes(a)){if(!akas.has(r.mid))akas.set(r.mid,[]);akas.get(r.mid).push(a)}}}
+      if(!n)return toast('Nothing to save: tick Import and choose a member and event for each row');
+      for(const [eid,entries] of byEv)write('results/'+eid,{entries});
+      for(const [mid,list] of akas){const m=S.members.get(mid);write('members/'+mid,{...m,aka:[...new Set([...(m.aka||[]),...list])]})}
+      toast(n+' result'+(n>1?'s':'')+' saved across '+byEv.size+' event'+(byEv.size>1?'s':'')+(skip?' ('+skip+' skipped)':''));impRows=[];$('#itext').value='';$('#inote').textContent='';this.review()});
+  },
+  help(){const R=compute();const ev=R.evs.get(impEvent);$('#ivw').classList.toggle('hidden',!!ev&&ev.type!=='parkrun');$('#idw').classList.toggle('hidden',impEvent!=='*'&&impEvent!=='pr*');
+    $('#ihelp').textContent=impEvent==='pr*'?'Paste parkrun’s consolidated club report (or any results with names and times). Each member’s venue is taken from the parkrun headings in the report (the words before “parkrun”, so “Thurrock parkrun, Orsett Heath” is recorded as Thurrock), and the date from the report itself, or type the date (any date, even one not in the season list). Only people already in Members are imported: exact name matches are ticked to import, close matches (same surname, e.g. Stephen / Steve) are offered unticked for you to check, and everyone else is ignored.':impEvent==='*'?'For several events, use a CSV with columns event, date, name, time and optionally venue, age grade and distance (needed for the Finish Line Frolic, 5–45 km). Event names must match the Events list (e.g. “Crown to 5K #1”); for parkrun put “parkrun” as the event with the Saturday’s date. Anything unmatched can be fixed in the check table.':ev?'All rows go to '+(ev.type==='parkrun'?ev.name:ev.name+(ev.date?' · '+fmtDate(ev.date):''))+'. Paste a results table, or a CSV with name and time columns.':''},
+  review(){
+    if(!impRows.length){$('#ireview').innerHTML='';return}
+    const R=withPrDates(compute(),impRows);
+    const o=(id,m,sel)=>`<option value="${esc(id)}" ${id===sel?'selected':''}>${esc(m.lastName+', '+m.firstName)}</option>`;
+    const opts=(sel,cands)=>'<option value="">Skip</option>'+(cands&&cands.length?`<optgroup label="Suggested">${cands.map(c=>o(c.id,S.members.get(c.id),sel)).join('')}</optgroup><optgroup label="All members">`:'')+membersSorted().filter(([id])=>!(cands||[]).some(c=>c.id===id)).map(([id,m])=>o(id,m,sel)).join('')+(cands&&cands.length?'</optgroup>':'');
+    const badge=r=>r.match==='exact'?'<span class="st st-new">Exact</span>':r.match==='likely'?'<span class="st st-update">Likely</span>':r.match==='possible'?'<span class="st st-possible">Possible</span>':'';
+    const soft=impRows.some(r=>r.match&&r.match!=='exact');
+    $('#ireview').innerHTML=`<h3>Check matches</h3>${soft?`<p class="note">Likely and Possible rows are close name matches (e.g. Steve / Stephen with the same surname). Check the member chosen and tick <strong>Import</strong> to include them; confirmed names are remembered for next time. <button id="itickl" type="button" class="small ghost">Tick all likely</button> <button id="iuntick" type="button" class="small ghost">Untick all close matches</button></p>`:''}<div class="scroll"><table><thead><tr><th>Import</th><th>From the paste</th><th>Event</th><th>Member</th><th class="n">Time</th><th class="n">Age grade %</th><th>Venue / distance</th></tr></thead><tbody>${impRows.map((r,i)=>{const ev=R.evs.get(r.eid);return `<tr><td><input type="checkbox" data-i="${i}" data-k="on" ${r.on?'checked':''} aria-label="Import ${esc(r.name||'row')}"></td><td>${badge(r)} <span class="note">${esc((r.name||r.raw).slice(0,40))}</span></td><td><select data-i="${i}" data-k="eid" style="max-width:16em"><option value="">Choose event…</option>${eventOptions(R,r.eid)}</select></td><td><select data-i="${i}" data-k="mid">${opts(r.mid,r.cands)}</select></td><td class="n"><input data-i="${i}" data-k="t" value="${esc(fmtTime(r.t))}" size="7"></td><td class="n"><input data-i="${i}" data-k="ag" value="${r.ag||''}" size="6" placeholder="calc"></td><td>${ev&&ev.type==='parkrun'?`<input data-i="${i}" data-k="loc" value="${esc(r.loc)}" list="venues" size="14">`:ev&&ev.type==='frolic'?`<input data-i="${i}" data-k="km" type="number" min="5" max="45" step="any" list="frolickm" value="${r.km||''}" placeholder="km" style="width:6em"${frolicOk(r.km)?'':' aria-invalid="true"'}> km`:'<span class="note">–</span>'}</td></tr>`}).join('')}</tbody></table></div>${frolicList}${impRows.some(r=>{const e=R.evs.get(r.eid);return e&&e.type==='frolic'&&!frolicOk(r.km)})?'<p class="note">Finish Line Frolic rows need the distance run (5–45 km) or they’ll be skipped.</p>':''}<p class="note">Saving replaces any existing result for the same member in the same event, so re-importing never duplicates.</p><button id="isave" type="button">Save results</button>`;
+  },
+  update(){if(this.fill&&document.activeElement!==$('#iev'))this.fill()}
+};
+
+/* Members */
+let editMember='',mSort={k:'name',dir:1},mImp=[],mView='';
+const csvCell=v=>{v=String(v??'');return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const parseGender=g=>{g=String(g||'').trim().toLowerCase();if(['m','male','man'].includes(g))return 'M';if(['f','female','w','woman','l','lady'].includes(g))return 'F';return ''};
+const nameCmp=(a,b)=>(a.lastName+' '+a.firstName).localeCompare(b.lastName+' '+b.firstName,'en',{sensitivity:'base'});
+function sortedMembers(R){
+  const val={gender:m=>m.gender,age:m=>+m.age||0,results:(m,id)=>(R.per.get(id)||{}).count||0,points:(m,id)=>(R.per.get(id)||{}).total||0};
+  return [...S.members.entries()].sort((x,y)=>{let c=0;if(mSort.k==='name')c=nameCmp(x[1],y[1]);else{const f=val[mSort.k],a=f(x[1],x[0]),b=f(y[1],y[0]);c=a<b?-1:a>b?1:0}return c*mSort.dir||nameCmp(x[1],y[1])});
+}
+function parseMembers(text){
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());if(!lines.length)return [];
+  const hdr=splitRow(lines[0]).map(s=>s.toLowerCase());const ix=re=>hdr.findIndex(h=>re.test(h));
+  let iF=ix(/^(first|forename|given)/),iL=ix(/^(last|surname|family)/),iN=ix(/^(name|full ?name|member)$/),iG=ix(/^(gender|sex)/),iA=ix(/^age/),body=lines.slice(1);
+  if(iF<0&&iN<0&&iG<0&&iA<0){iF=0;iL=1;iG=2;iA=3;body=lines}
+  const seen=new Set(),byName=new Map([...S.members].map(([id,m])=>[normName(m.firstName+' '+m.lastName),id]));
+  return body.map(l=>{const c=splitRow(l);let f=String((iF>=0&&c[iF])||'').trim(),la=String((iL>=0&&c[iL])||'').trim();
+    if(iN>=0&&!f&&!la){const n=String(c[iN]||'').trim(),k=n.lastIndexOf(' ');f=k>0?n.slice(0,k):n;la=k>0?n.slice(k+1):''}
+    const graw=String((iG>=0&&c[iG])||'').trim(),g=parseGender(graw),araw=String((iA>=0&&c[iA])||'').trim(),a=Number(araw);
+    const r={firstName:f,lastName:la,gender:g,age:Math.round(a)},key=normName(f+' '+la),probs=[];
+    if(!f||!la)probs.push('first and last name needed');
+    if(!g)probs.push(graw?'gender “'+graw+'” not recognised':'gender missing');
+    if(!araw)probs.push('age missing');else if(!(Number.isInteger(a)&&a>=5&&a<=100))probs.push('age must be a whole number from 5 to 100');
+    if(!probs.length&&seen.has(key))probs.push('appears twice in this list');seen.add(key);
+    if(probs.length)return {...r,status:'problem',note:probs.join('; ')};
+    const id=byName.get(key);if(!id)return {...r,status:'new',note:''};
+    const m=S.members.get(id),ch=[];if(m.gender!==g)ch.push('gender '+m.gender+' → '+g);if(+m.age!==r.age)ch.push('age '+m.age+' → '+r.age);
+    return {...r,firstName:m.firstName,lastName:m.lastName,id,status:ch.length?'update':'same',note:ch.join(', ')};
+  });
+}
+const ST_LABEL={new:'New',update:'Update',same:'No change',problem:'Problem'};
+V.members={
+  html:()=>`<h2>Members</h2><p class="lead">Age is set once at the start of the Grand Prix and doesn’t change on birthdays. Gender and age drive the age-grade calculation.</p>
+  <form class="panel row" id="mform"><label>First name<input id="mf" required autocomplete="off"></label><label>Last name<input id="ml" required autocomplete="off"></label>
+  <label>Gender<select id="mg"><option value="F">Female</option><option value="M">Male</option></select></label><label>Age<input id="ma" type="number" min="5" max="100" required style="width:6em"></label>
+  <label id="makal" class="hidden" style="flex:1 1 220px">Also known as (names on parkrun, comma-separated)<input id="maka" autocomplete="off"></label>
+  <button id="msave" type="submit">Add member</button><button id="mcancel" type="button" class="ghost hidden">Cancel</button></form>
+  <h3 id="mcount"></h3><div class="scroll" id="mtable"></div>
+  <h3 id="mresh">Member results</h3>
+  <div class="panel"><label>Member<select id="msel"></select></label><div id="mres"></div></div>
+  <h3>Import or export members</h3>
+  <div class="panel"><p class="note" style="margin-top:0">Paste rows copied from a spreadsheet, or CSV, with columns <em>First name, Last name, Gender, Age</em> (a single <em>Name</em> column also works), or load a .csv file. Existing members are matched by name and updated, keeping their results. Nobody is removed.</p>
+  <div class="row"><label>Load CSV file<input id="mfile" type="file" accept=".csv,.txt,text/csv"></label></div>
+  <label style="margin-top:10px">Members to import<textarea id="mtext" placeholder="First name,Last name,Gender,Age&#10;Jane,Smith,F,42&#10;Tom,Jones,M,38"></textarea></label>
+  <div class="row" style="margin-top:10px"><button id="mread" type="button">Check members</button><button id="mexport" type="button" class="ghost">Export members</button><span class="note" id="mnote"></span></div>
+  <div id="mreview"></div>
+  <div id="mexbox" class="hidden" style="margin-top:12px"><label>Exported members (CSV)<textarea id="mextext" readonly></textarea></label><div class="row" style="margin-top:8px"><button id="mexsel" type="button" class="ghost small">Select all</button></div></div></div>`,
+  mount(){
+    const reset=()=>{editMember='';$('#mform').reset();$('#msave').textContent='Add member';$('#mcancel').classList.add('hidden');$('#makal').classList.add('hidden')};
+    $('#mform').onsubmit=e=>{e.preventDefault();const m={firstName:$('#mf').value.trim(),lastName:$('#ml').value.trim(),gender:$('#mg').value,age:Math.round(+$('#ma').value)};
+      if(editMember){const aka=[...new Set($('#maka').value.split(',').map(normName).filter(Boolean))];if(aka.length)m.aka=aka}
+      if(!m.firstName||!m.lastName||!(m.age>=5&&m.age<=100))return toast('Fill in name and an age from 5 to 100');
+      write('members/'+(editMember||uid()),m);toast((editMember?'Updated ':'Added ')+m.firstName+' '+m.lastName);reset();$('#mf').focus()};
+    $('#mcancel').onclick=reset;
+    $('#mtable').onclick=e=>{const s=e.target.closest('button[data-sort]');if(s){const k=s.dataset.sort;mSort=mSort.k===k?{k,dir:-mSort.dir}:{k,dir:k==='name'||k==='gender'?1:-1};refresh();return}
+      const b=e.target.closest('button[data-id]');if(!b)return;const id=b.dataset.id,m=S.members.get(id);if(!m)return;
+      if(b.dataset.act==='res'){mView=id;refresh();$('#mresh').scrollIntoView({behavior:'smooth',block:'start'});return}
+      if(b.dataset.act==='edit'){editMember=id;$('#mf').value=m.firstName;$('#ml').value=m.lastName;$('#mg').value=m.gender;$('#ma').value=m.age;$('#maka').value=(m.aka||[]).map(a=>a.replace(/\b\w/g,c=>c.toUpperCase())).join(', ');$('#makal').classList.remove('hidden');$('#msave').textContent='Save changes';$('#mcancel').classList.remove('hidden');$('#mf').focus();window.scrollTo({top:0})}
+      else if(b.dataset.armed){write('members/'+id,null);toast('Removed '+m.firstName+' '+m.lastName)}else{b.dataset.armed=1;b.textContent='Confirm remove'}};
+    $('#msel').onchange=e=>{mView=e.target.value;refresh()};
+    $('#mfile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#mtext').value=r.result};r.readAsText(f)};
+    $('#mread').onclick=()=>{mImp=parseMembers($('#mtext').value);const n=k=>mImp.filter(r=>r.status===k).length;
+      $('#mnote').textContent=mImp.length?`${n('new')} new, ${n('update')} to update, ${n('same')} unchanged, ${n('problem')} with problems.`:'Nothing to import: paste some rows first.';this.review()};
+    $('#mreview').onclick=e=>{if(e.target.id!=='msaveall')return;let add=0,upd=0;
+      for(const r of mImp){const m={firstName:r.firstName,lastName:r.lastName,gender:r.gender,age:r.age};if(r.status==='new'){write('members/'+uid(),m);add++}else if(r.status==='update'&&S.members.has(r.id)){const old=S.members.get(r.id);if(old.aka)m.aka=old.aka;write('members/'+r.id,m);upd++}}
+      const skip=mImp.filter(r=>r.status==='problem').length;if(!add&&!upd)return toast('No new or changed members to save');
+      toast(`${add} added, ${upd} updated${skip?', '+skip+' skipped':''}`);mImp=[];$('#mtext').value='';$('#mnote').textContent='';this.review()};
+    $('#mexport').onclick=()=>{const rows=sortedMembers(compute()).map(([,m])=>[m.firstName,m.lastName,m.gender,m.age].map(csvCell).join(','));
+      const csv=['First name,Last name,Gender,Age',...rows].join('\r\n');$('#mextext').value=csv;$('#mexbox').classList.remove('hidden');
+      const done=ok=>{$('#mnote').textContent=ok?`${rows.length} members copied as CSV. Paste into Excel or a text file saved as .csv.`:'Couldn’t copy automatically: click Select all, then press Ctrl+C.'};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(csv).then(()=>done(true),()=>done(false));else done(false)};
+    $('#mexsel').onclick=()=>{const t=$('#mextext');t.focus();t.select()};
+  },
+  review(){
+    if(!mImp.length){$('#mreview').innerHTML='';return}
+    const can=mImp.some(r=>r.status==='new'||r.status==='update');
+    $('#mreview').innerHTML=`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Status</th><th>Name</th><th>Gender</th><th class="n">Age</th><th>Details</th></tr></thead><tbody>${mImp.map(r=>`<tr><td><span class="st st-${r.status}">${ST_LABEL[r.status]}</span></td><td>${esc((r.lastName||'?')+', '+(r.firstName||'?'))}</td><td>${esc(r.gender)}</td><td class="n">${r.age>0?esc(r.age):''}</td><td class="note">${esc(r.note)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="row" style="margin-top:10px">${can?'<button id="msaveall" type="button">Save new and updated members</button>':''}<span class="note">Rows with problems are skipped.</span></div>`;
+  },
+  update(R){
+    const list=sortedMembers(R);$('#mcount').textContent=list.length+' member'+(list.length===1?'':'s');
+    if(!list.length){$('#mtable').innerHTML='<div class="empty">No members yet. Add the first one above, or import a list below.</div>';return}
+    const th=(k,l,n)=>{const on=mSort.k===k;return `<th class="${n?'n':''}" aria-sort="${on?(mSort.dir>0?'ascending':'descending'):'none'}"><button class="sort" type="button" data-sort="${k}">${l}${on?(mSort.dir>0?' ▲':' ▼'):''}</button></th>`};
+    $('#mtable').innerHTML=`<table><thead><tr>${th('name','Name')}${th('gender','Gender')}${th('age','Age',1)}${th('results','Results',1)}${th('points','Points',1)}<th></th></tr></thead><tbody>${list.map(([id,m])=>{const p=R.per.get(id);return `<tr><td>${esc(m.lastName+', '+m.firstName)}${m.aka&&m.aka.length?`<br><span class="note">also: ${esc(m.aka.map(a=>a.replace(/\b\w/g,c=>c.toUpperCase())).join(', '))}</span>`:''}</td><td>${m.gender==='F'?'Female':'Male'}</td><td class="n">${esc(m.age)}</td><td class="n">${p?p.count:0}</td><td class="n">${p?p.total.toFixed(2):''}</td><td class="n"><button class="small ghost" type="button" data-act="res" data-id="${esc(id)}">Results</button> <button class="small ghost" type="button" data-act="edit" data-id="${esc(id)}">Edit</button> <button class="small danger" type="button" data-act="del" data-id="${esc(id)}">Remove</button></td></tr>`}).join('')}</tbody></table>`;
+    if(!S.members.has(mView))mView='';
+    if(document.activeElement!==$('#msel'))$('#msel').innerHTML='<option value="">Choose a member</option>'+membersSorted().map(([id,m])=>`<option value="${esc(id)}" ${id===mView?'selected':''}>${esc(m.lastName+', '+m.firstName)}</option>`).join('');
+    $('#mres').innerHTML=memberResultsHTML(R,mView);
+  }
+};
+/* Every result for one member, grouped by series, with counted/dropped scores. */
+function memberResultsHTML(R,id){
+  const p=id&&R.per.get(id);if(!p)return '<p class="note">Choose a member to see every event they’ve run.</p>';
+  const m=p.m,head=`<p><strong>${esc(m.firstName+' '+m.lastName)}</strong> · ${m.gender==='F'?'Female':'Male'}, age ${esc(m.age)} · ${p.count} result${p.count===1?'':'s'} · <strong>${p.total.toFixed(2)} pts</strong></p>`;
+  if(!p.count)return head+'<p class="empty">No results recorded yet.</p>';
+  return head+TYPES.filter(t=>p.series[t].items.length).map(t=>{const s=p.series[t],items=[...s.items].sort((a,b)=>byDate(a.ev,b.ev)),pr=t==='parkrun',fr=t==='frolic';
+    return `<h4 style="margin:16px 0 4px">${esc(R.c.types[t].label)}: ${items.length} result${items.length===1?'':'s'}, ${s.total.toFixed(2)} pts counted${s.full?' <span class="badge">all events</span>':''}</h4><div class="scroll"><table><thead><tr><th>Date</th><th>${pr?'Venue':'Event'}</th>${fr?'<th class="n">Distance</th>':''}<th class="n">Time</th><th class="n">Age grade</th><th class="n">Points</th><th>Counted</th></tr></thead><tbody>${items.map(i=>`<tr><td class="nw">${esc(fmtDate(i.ev.date)||'Date to be set')}</td><td>${esc(pr?(String(i.e.loc||'').trim()||'Venue not recorded'):i.ev.name)}${i.bonus?' ★':''}</td>${fr?`<td class="n">${esc(i.e.km||i.ev.km)} km</td>`:''}<td class="n">${esc(fmtTime(i.e.t))}</td><td class="n">${i.ag.toFixed(2)}%</td><td class="n ${i.counted?'tot':'drop'}">${i.pts.toFixed(2)}</td><td>${i.counted?'Yes':'No'}</td></tr>`).join('')}</tbody></table></div>`}).join('')+(p.series.parkrun.items.some(i=>i.bonus)?'<p class="note">★ special parkrun bonus.</p>':'');
+}
+
+/* parkrun statistics */
+let pSort={k:'runners',dir:-1};
+function parkrunStats(){
+  const c=cfg(),venues=new Map(),runners=new Set(),dates=[];let runs=0;
+  for(const [eid,doc] of S.results){if(!eid.startsWith('pr-'))continue;const d=eid.slice(3);let n=0;
+    for(const [mid,e] of Object.entries(doc.entries||{})){if(!S.members.has(mid))continue;n++;runs++;runners.add(mid);
+      const loc=String(e.loc||'').trim()||'Venue not recorded',k=normVenue(loc)||'unknown';let v=venues.get(k);
+      if(!v){const conf=c.locations.find(l=>normVenue(l.name)===k);v={name:conf?conf.name:loc.replace(/\s*parkrun\s*$/i,''),runners:new Set(),runs:0,first:d,last:'',lastBy:[]};venues.set(k,v)}
+      v.runners.add(mid);v.runs++;if(d<v.first)v.first=d;if(d>v.last){v.last=d;v.lastBy=[mid]}else if(d===v.last)v.lastBy.push(mid)}
+    if(n)dates.push({d,n})}
+  /* Fastest member(s) at each venue on its last visit; ties share it. Without times, everyone that day is listed. */
+  const secs=t=>typeof t==='number'?t:parseTime(t);
+  for(const v of venues.values()){const ent=(S.results.get('pr-'+v.last)||{}).entries||{};const ts=v.lastBy.map(id=>({id,s:secs((ent[id]||{}).t)}));const timed=ts.filter(x=>x.s>0);
+    if(timed.length){const best=Math.min(...timed.map(x=>x.s));v.fastest=timed.filter(x=>x.s===best).map(x=>x.id);v.fastestT=best}else{v.fastest=v.lastBy;v.fastestT=0}
+    v.rec=[];v.recT=0}
+  /* Fastest recorded time by a member at each venue, over every date; ties share it, each with the date it was run. */
+  for(const [eid,doc] of S.results){if(!eid.startsWith('pr-'))continue;const d=eid.slice(3);
+    for(const [mid,e] of Object.entries(doc.entries||{})){if(!S.members.has(mid))continue;const v=venues.get(normVenue(String(e.loc||'').trim()||'Venue not recorded')||'unknown');const s=secs(e.t);if(!v||!(s>0))continue;
+      if(!v.recT||s<v.recT){v.recT=s;v.rec=[{id:mid,d}]}else if(s===v.recT)v.rec.push({id:mid,d})}}
+  /* Per member: runs at each Settings venue (by), runs anywhere else (other), all runs (score) and distinct venues visited. */
+  const defs=new Set(c.locations.map(l=>normVenue(l.name))),per=new Map();
+  for(const [eid,doc] of S.results){if(!eid.startsWith('pr-'))continue;for(const [mid,e] of Object.entries(doc.entries||{})){if(!S.members.has(mid))continue;const k=normVenue(e.loc);
+    const t=per.get(mid)||{id:mid,by:{},other:0,score:0,vset:new Set()};if(defs.has(k))t.by[k]=(t.by[k]||0)+1;else t.other++;t.score++;if(k)t.vset.add(k);per.set(mid,t)}}
+  const all=[...per.values()].map(t=>({...t,nv:t.vset.size})),byName=(a,b)=>nameCmp(S.members.get(a.id),S.members.get(b.id));
+  const top=rank(all.sort((a,b)=>b.score-a.score||b.nv-a.nv||byName(a,b))).filter(t=>t.pos<=10);
+  const byVenue=c.locations.map(l=>{const k=normVenue(l.name);return {name:l.name,rows:rank(all.filter(t=>t.by[k]).map(t=>({id:t.id,score:t.by[k]})).sort((a,b)=>b.score-a.score||byName(a,b))).filter(t=>t.pos<=10)}});
+  return {c,runners,runs,top,byVenue,venues:[...venues.values()],dates:dates.sort((a,b)=>a.d<b.d?-1:1)};
+}
+V.stats={
+  html:()=>`<h2>parkrun statistics</h2><p class="lead">How club members have spread across parkrun venues this season, from the parkrun results recorded in the app.</p>
+  <div class="figs" id="pfigs"></div><h3>Top 10 parkrunners</h3><p class="note" id="ptopnote"></p><div id="ptop"></div><h3>Top 10 at each of our venues</h3><div id="pvtops"></div><h3>All venues</h3><div class="scroll" id="pvenues"></div><h3>Club runners each Saturday</h3><div id="pdates"></div>`,
+  mount(){$('#pvenues').onclick=e=>{const s=e.target.closest('button[data-sort]');if(!s)return;const k=s.dataset.sort;pSort=pSort.k===k?{k,dir:-pSort.dir}:{k,dir:k==='name'?1:-1};refresh()}},
+  update(){
+    const P=parkrunStats(),c=P.c;const fig=(b,s)=>`<div class="fig1"><b>${b}</b><span>${s}</span></div>`;
+    $('#pfigs').innerHTML=fig(P.runners.size,'members have run a parkrun'+(S.members.size?' (of '+S.members.size+')':''))+fig(P.runs,'parkruns run in total')+fig(P.venues.length,'different venues visited')+fig(P.dates.length,'Saturdays with club runners');
+    if(!P.runs){$('#pvenues').innerHTML='<div class="empty">No parkrun results yet. Import them under Import results.</div>';$('#pdates').innerHTML='';return}
+    const val={name:v=>v.name.toLowerCase(),runners:v=>v.runners.size,runs:v=>v.runs,first:v=>v.first,last:v=>v.last,pts:v=>locPoints(v.name,c)};
+    const vs=P.venues.sort((a,b)=>{const x=val[pSort.k](a),y=val[pSort.k](b);return (x<y?-1:x>y?1:0)*pSort.dir||a.name.localeCompare(b.name)});
+    const th=(k,l,n)=>{const on=pSort.k===k;return `<th class="${n?'n':''}" aria-sort="${on?(pSort.dir>0?'ascending':'descending'):'none'}"><button class="sort" type="button" data-sort="${k}">${l}${on?(pSort.dir>0?' ▲':' ▼'):''}</button></th>`};
+    $('#pvenues').innerHTML=`<table><thead><tr>${th('name','Venue')}${th('runners','Members',1)}${th('runs','Runs',1)}${th('pts','Venue points',1)}${th('last','Last visit',1)}<th>Fastest on last visit</th><th>Fastest recorded</th></tr></thead><tbody>${vs.map(v=>`<tr><td>${esc(v.name)}</td><td class="n">${v.runners.size}</td><td class="n">${v.runs}</td><td class="n">${locPoints(v.name,c)}</td><td class="n">${esc(fmtDate(v.last))}</td><td>${esc(v.fastest.map(id=>nameOf(S.members.get(id))).join(', '))}${v.fastestT?` <span class="note">${esc(fmtTime(v.fastestT))}</span>`:''}</td><td>${v.recT?esc(v.rec.map(r=>nameOf(S.members.get(r.id))+' ('+shortDate(r.d)+')').join(', '))+` <span class="note">${esc(fmtTime(v.recT))}</span>`:'–'}</td></tr>`).join('')}</tbody></table>`;
+    const max=Math.max(...P.dates.map(x=>x.n));const sp=new Set(c.specials.map(s=>s.date));
+    $('#ptopnote').textContent=TOP_NOTE;
+    $('#ptop').innerHTML=topRunnersHTML(P,nameOf);
+    $('#pvtops').innerHTML=venueTopsHTML(P,nameOf);
+    $('#pdates').innerHTML=`<div class="bars">${P.dates.map(x=>`<div class="bar"><span class="bl">${esc(shortDate(x.d))}${sp.has(x.d)?' ★':''}</span><span class="bt"><span style="width:${Math.max(4,x.n/max*100)}%"></span></span><span class="bn">${x.n}</span></div>`).join('')}</div><p class="note">★ special parkrun date.</p>`;
+  }
+};
+
+/* Events */
+let editEvent='';
+V.events={
+  html:()=>`<h2>Events</h2><p class="lead">Races in each series. Weekly parkruns are generated for every Saturday of the season, so they don’t need adding here.</p>
+  <form class="panel row" id="eform"><label>Series<select id="et">${TYPES.filter(t=>t!=='parkrun').map(t=>`<option value="${t}">${esc(cfg().types[t].label)}</option>`).join('')}</select></label>
+  <label style="flex:1 1 200px">Event name<input id="en" required autocomplete="off"></label><label>Date<input id="ed" type="date"></label><label>Distance km<input id="ek" type="number" step="0.0001" min="1" style="width:7em"></label>
+  <label id="eulab" style="flex:1 1 220px">Entry link<input id="eu" type="text" inputmode="url" placeholder="https://… (optional)" autocomplete="off"></label>
+  <button id="esave" type="submit">Add event</button><button id="ecancel" type="button" class="ghost hidden">Cancel</button></form>
+  <div id="elist"></div>
+  <h3>Special parkruns</h3><p class="note">Add a special for any date, Saturday or not, and change or remove any of them. The bonus is only given to members who run at that special’s venue on that date. Points per venue and the bonus value are in Settings.</p><div class="scroll" id="splist"></div>
+  <form id="spform" class="row" style="margin-top:10px;align-items:flex-end"><label>Date<input id="spd" type="date" required></label><label>Name (optional)<input id="spn" placeholder="e.g. Christmas Day" size="16"></label><label>Special venue<input id="spv" list="venues2" value="Hockley Woods" size="18"></label><button type="submit">Add special parkrun</button></form>`,
+  mount(){
+    const showUrl=()=>$('#eulab').classList.toggle('hidden',!ENTRY_TYPES.includes($('#et').value));
+    const kmFor=()=>{$('#ek').value=cfg().types[$('#et').value].km};kmFor();showUrl();$('#et').onchange=()=>{if(!editEvent)kmFor();showUrl()};
+    const reset=()=>{editEvent='';$('#eform').reset();kmFor();showUrl();$('#esave').textContent='Add event';$('#ecancel').classList.add('hidden')};
+    $('#eform').onsubmit=e=>{e.preventDefault();const ev={type:$('#et').value,name:$('#en').value.trim(),date:$('#ed').value,km:+$('#ek').value};if(!ev.name||!(ev.km>0))return toast('Give the event a name and distance');
+      if(ENTRY_TYPES.includes(ev.type)){const raw=$('#eu').value.trim(),u=safeUrl(raw);if(raw&&!u)return toast('That entry link isn’t a valid web address');if(u)ev.url=u}
+      write('events/'+(editEvent||uid()),ev);toast((editEvent?'Updated ':'Added ')+ev.name);reset()};
+    $('#ecancel').onclick=reset;
+    $('#elist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.id,ev=S.events.get(id);if(!ev)return;
+      if(b.dataset.act==='edit'){editEvent=id;$('#et').value=ev.type;$('#en').value=ev.name;$('#ed').value=ev.date||'';$('#ek').value=ev.km;$('#eu').value=ev.url||'';showUrl();$('#esave').textContent='Save changes';$('#ecancel').classList.remove('hidden');$('#en').focus();window.scrollTo({top:0})}
+      else if(b.dataset.armed){write('events/'+id,null);if(S.results.has(id))write('results/'+id,null);toast('Removed '+ev.name)}else{b.dataset.armed=1;b.textContent='Confirm (deletes results)'}};
+    $('#elist').addEventListener('change',e=>{const el=e.target;const t=el.dataset&&el.dataset.info;if(!t)return;const raw=el.value.trim(),u=safeUrl(raw);if(raw&&!u)return toast('That info link isn’t a valid web address');
+      const c=cfg();c.types={...c.types,[t]:{...c.types[t],infoUrl:u}};saveSettings(c);el.blur();toast(u?'Info link saved':'Info link removed')});
+    const saveSp=sp=>{const c=cfg();c.specials=sp.map(s=>{const o={date:s.date,venue:s.venue};if(s.name)o.name=s.name;return o}).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);this.$sp='';return saveSettings(c)};
+    const dupe=(sp,d,skip)=>sp.some((s,j)=>j!==skip&&s.date===d);
+    $('#splist').addEventListener('change',e=>{const el=e.target;if(!el.dataset.k)return;const i=+el.dataset.i;const sp=cfg().specials.map(s=>({...s}));if(!sp[i])return;const v=el.value.trim();
+      if(el.dataset.k==='date'){if(!v){el.value=sp[i].date;return toast('A special parkrun needs a date')}if(dupe(sp,v,i)){el.value=sp[i].date;return toast('There’s already a special on '+fmtDate(v)+' – edit that row instead')}}
+      if(el.dataset.k==='venue'&&!v){el.value=sp[i].venue;return toast('A special parkrun needs a venue')}
+      sp[i][el.dataset.k]=v;el.blur();saveSp(sp);toast('Special parkrun updated')});
+    $('#splist').addEventListener('click',e=>{const b=e.target.closest('button[data-sprm]');if(!b)return;const i=+b.dataset.sprm;const sp=cfg().specials.map(s=>({...s}));if(!sp[i])return;
+      if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Confirm';return}const gone=sp.splice(i,1)[0];b.blur();saveSp(sp);toast('Removed the special on '+fmtDate(gone.date)+' (results kept)')});
+    $('#spform').onsubmit=e=>{e.preventDefault();const d=$('#spd').value,n=$('#spn').value.trim(),v=$('#spv').value.trim();const sp=cfg().specials.map(s=>({...s}));
+      if(!d)return toast('Pick a date for the special');if(!v)return toast('Give the special a venue');if(dupe(sp,d,-1))return toast('There’s already a special on '+fmtDate(d)+' – edit that row instead');
+      sp.push({date:d,venue:v,name:n});saveSp(sp);toast('Added a special on '+fmtDate(d));$('#spd').value='';$('#spn').value=''};
+  },
+  update(R){
+    if(!$('#elist').querySelector('input[data-info]:focus'))$('#elist').innerHTML=TYPES.filter(t=>t!=='parkrun').map(t=>{const evs=[...S.events.entries()].filter(([,e])=>e.type===t).sort((a,b)=>byDate(a[1],b[1]));const ent=ENTRY_TYPES.includes(t),x=R.c.types[t];
+      const info=INFO_TYPES.includes(t)?`<div class="row" style="margin:-4px 0 10px;align-items:center"><label style="flex:1 1 320px">Series info link (one page for every event in this series)<input data-info="${t}" type="text" inputmode="url" value="${esc(x.infoUrl||'')}" placeholder="https://… (optional)" autocomplete="off"></label></div>`:'';
+      return `<h3>${esc(x.label)}${INFO_TYPES.includes(t)?' '+extLink(x.infoUrl,'Info','infolink'):''}</h3>${info}`+(evs.length?`<div class="scroll"><table><thead><tr><th class="n">No.</th><th>Event</th><th>Date</th><th class="n">Distance</th>${ent?'<th>Entry information</th>':''}<th class="n">Results</th><th></th></tr></thead><tbody>${evs.map(([id,e],i)=>`<tr><td class="n">${i+1}</td><td>${esc(e.name)}</td><td>${esc(fmtDate(e.date)||'Date to be set')}</td><td class="n">${esc(e.km)} km</td>${ent?`<td>${extLink(e.url,'Enter here')||'–'}</td>`:''}<td class="n">${Object.keys((S.results.get(id)||{}).entries||{}).length}</td><td class="n"><button class="small ghost" type="button" data-act="edit" data-id="${esc(id)}">Edit</button> <button class="small danger" type="button" data-act="del" data-id="${esc(id)}">Remove</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No events in this series yet.</div>')}).join('');
+    if(this.$sp!==JSON.stringify(R.c.specials)||!$('#splist').innerHTML){if($('#splist').contains(document.activeElement))return;this.$sp=JSON.stringify(R.c.specials);
+      const rows=R.c.specials.map((s,i)=>[s,i]).sort((a,b)=>a[0].date<b[0].date?-1:a[0].date>b[0].date?1:0);
+      $('#splist').innerHTML=(rows.length?`<table><thead><tr><th>Date</th><th>Name</th><th>Special venue</th><th class="n">Members at venue</th><th></th></tr></thead><tbody>${rows.map(([s,i])=>{const ent=(S.results.get('pr-'+s.date)||{}).entries||{};const n=Object.values(ent).filter(e=>normVenue(e.loc)===normVenue(s.venue)).length;const mo=MON[+String(s.date).split('-')[1]-1]||'';return `<tr><td><input type="date" data-i="${i}" data-k="date" value="${esc(s.date)}"></td><td><input data-i="${i}" data-k="name" value="${esc(s.name||'')}" placeholder="${esc(mo)}" size="14"></td><td><input data-i="${i}" data-k="venue" value="${esc(s.venue)}" list="venues2" size="18"></td><td class="n">${n}</td><td class="n"><button class="small danger" type="button" data-sprm="${i}">Remove</button></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">No special parkruns yet.</div>')+`<datalist id="venues2">${venueList()}</datalist>`}
+  }
+};
+
+/* Settings */
+V.setup={
+  html:()=>`<h2>Settings</h2><p class="lead">Scoring rules. Changes apply straight away to every stored result.</p>
+  <div id="sbody"></div>`,
+  mount(){
+    this.$k='';const box=$('#sbody');
+    box.addEventListener('change',e=>{const el=e.target,c=cfg();const v=el.type==='checkbox'?el.checked:el.value;const k=el.dataset.k;
+      if(el.dataset.t){c.types={...c.types,[el.dataset.t]:{...c.types[el.dataset.t],[k]:k==='label'||k==='short'?String(v).trim():k==='infoUrl'?safeUrl(v):(k==='fullAll'?v:+v)}}}
+      else if(el.dataset.loc!==undefined){const L=c.locations.map(l=>({...l}));const i=+el.dataset.loc;if(L[i]){L[i][k]=k==='points'?+v:String(v).trim()}c.locations=L}
+      else if(k){c[k]=['seasonStart','seasonEnd'].includes(k)?v:+v}
+      else return;saveSettings(c);toast('Settings saved')});
+    box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=cfg();
+      if(b.id==='addloc'){c.locations=[...c.locations,{name:'New venue',points:1}];saveSettings(c);this.$k='';refresh()}
+      else if(b.dataset.dloc!==undefined){c.locations=c.locations.filter((_,i)=>i!==+b.dataset.dloc);saveSettings(c);this.$k='';refresh()}
+      else if(b.id==='copyjson'){const txt=$('#json').value;navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>toast('Backup copied'),()=>{$('#json').select();toast('Press Ctrl+C to copy')})}
+      else if(b.id==='copypublic'){const html=publicPageHTML(compute());$('#pubhtml').value=html;$('#pubbox').classList.remove('hidden');
+        const kb=Math.round(new Blob([html]).size/1024);const done=ok=>{$('#pubnote').textContent=ok?`Copied (${kb} KB). Paste it over index.html in your GitHub repo.`:`Couldn’t copy automatically. Click Select all below, then press Ctrl+C (${kb} KB).`;toast(ok?'Public standings page copied':'Select the text below and copy it')};
+        if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(html).then(()=>done(true),()=>done(false));else done(false)}
+      else if(b.id==='pubselect'){const t=$('#pubhtml');t.focus();t.select()}
+      else if(b.id==='showjson'){$('#json').value=JSON.stringify({settings:S.settings,members:Object.fromEntries(S.members),events:Object.fromEntries(S.events),results:Object.fromEntries(S.results)},null,1);$('#jsonbox').classList.remove('hidden')}
+      else if(b.id==='restore'){let j;try{j=JSON.parse($('#json').value)}catch(err){return toast('That isn’t valid backup JSON')}
+        if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Confirm restore (adds and replaces records)';return}
+        if(j.settings)write('gp/settings',j.settings);for(const col of ['members','events','results'])for(const [id,d] of Object.entries(j[col]||{}))write(col+'/'+id,d);toast('Backup restored');b.textContent='Restore from this JSON';delete b.dataset.armed}});
+  },
+  update(R){
+    const box=$('#sbody');if(box.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;
+    const key=JSON.stringify(R.c);if(this.$k===key)return;this.$k=key;const c=R.c;
+    box.innerHTML=`<div class="grid2"><section><h3 style="margin-top:0">Points per series</h3><div class="scroll"><table><thead><tr><th>Series</th><th>Short name</th><th class="n">Fixed points</th><th class="n">Best N count</th><th>Count all if every event run</th><th class="n">Default km</th></tr></thead><tbody>
+    ${TYPES.map(t=>{const x=c.types[t];return `<tr><td><input data-t="${t}" data-k="label" value="${esc(x.label)}" size="16" aria-label="Series name"></td><td><input data-t="${t}" data-k="short" value="${esc(x.short||'')}" placeholder="${esc(shortName({types:{[t]:{label:x.label}}},t))}" size="9" aria-label="Short name for ${esc(x.label)}"></td><td class="n">${t==='parkrun'?'<span class="note">by venue</span>':t==='frolic'?'<span class="note">by distance (below)</span>':`<input data-t="${t}" data-k="points" type="number" step="0.5" value="${esc(x.points)}" style="width:5em">`}</td><td class="n"><input data-t="${t}" data-k="bestN" type="number" min="0" value="${esc(x.bestN)}" style="width:5em"></td><td><input data-t="${t}" data-k="fullAll" type="checkbox" ${x.fullAll?'checked':''} aria-label="Count all for ${esc(x.label)}"></td><td class="n"><input data-t="${t}" data-k="km" type="number" step="0.0001" value="${esc(x.km)}" style="width:6em"></td></tr>`}).join('')}</tbody></table></div>
+    <p class="note">Best N of 0 means every result counts. With “count all” ticked, a member who has run every event held so far in that series has all scores counted; otherwise their best N count. Short names are used on the buttons and column headings; leave one blank to use the default.</p>
+    <h3>Finish Line Frolic points</h3><div class="scroll"><table><thead><tr><th>Distance run (rounded down)</th><th class="n">Fixed points</th></tr></thead><tbody>${[['p5','Up to 10 km'],['p10','10 km up to a half marathon'],['pHalf','Half marathon or further']].map(([k,l])=>`<tr><td>${l}</td><td class="n"><input data-t="frolic" data-k="${k}" type="number" step="0.5" value="${esc(c.types.frolic[k])}" style="width:5em" aria-label="Frolic points, ${l}"></td></tr>`).join('')}</tbody></table></div>
+    <div class="row"><label>Age grade share %<input data-k="agShare" type="number" step="0.5" value="${esc(c.agShare)}" style="width:6em"></label><label>Special parkrun bonus<input data-k="specialBonus" type="number" step="0.5" value="${esc(c.specialBonus)}" style="width:6em"></label><label>parkrun season starts<input data-k="seasonStart" type="date" value="${esc(c.seasonStart)}"></label><label>Season ends<input data-k="seasonEnd" type="date" value="${esc(c.seasonEnd)}"></label></div></section>
+    <section><h3 style="margin-top:0">parkrun venue points</h3><div class="scroll"><table><thead><tr><th>Venue</th><th class="n">Points</th><th></th></tr></thead><tbody>${c.locations.map((l,i)=>`<tr><td><input data-loc="${i}" data-k="name" value="${esc(l.name)}" size="18"></td><td class="n"><input data-loc="${i}" data-k="points" type="number" step="0.5" value="${esc(l.points)}" style="width:5em"></td><td class="n"><button class="small danger" type="button" data-dloc="${i}">Remove</button></td></tr>`).join('')}
+    <tr><td>Any other venue</td><td class="n"><input data-k="otherLocPoints" type="number" step="0.5" value="${esc(c.otherLocPoints)}" style="width:5em"></td><td></td></tr></tbody></table></div><button id="addloc" type="button" class="ghost small" style="margin-top:8px">Add venue</button>
+    <h3>Public standings page</h3><p class="note">A standalone copy of the standings for the club’s GitHub Pages site. Surnames are shortened to an initial (Steve R.) and only points are included: no times, ages or full names. Copy it, then on GitHub open <em>index.html</em>, click the pencil, select all, paste and commit.</p>
+    <div class="row"><button id="copypublic" type="button">Copy public standings page</button><span class="note" id="pubnote"></span></div>
+    <div id="pubbox" class="hidden" style="margin-top:10px"><textarea id="pubhtml" readonly></textarea><div class="row" style="margin-top:8px"><button id="pubselect" type="button" class="ghost">Select all</button></div></div>
+    <h3>Backup</h3><p class="note">Copy everything as JSON to keep a backup, or paste a backup back in to restore it.</p><div class="row"><button id="showjson" type="button" class="ghost">Show backup JSON</button></div>
+    <div id="jsonbox" class="hidden" style="margin-top:10px"><textarea id="json"></textarea><div class="row" style="margin-top:8px"><button id="copyjson" type="button">Copy</button><button id="restore" type="button" class="ghost">Restore from this JSON</button></div></div>
+    <p class="note">Age grades use the ${esc(AGE_TABLES.edition)} age-grading factors.</p></section></div>`;
+  }
+};
+
+window.addEventListener('hashchange',route);
+route();connect();
+}
+</script>
+</body>
+</html>
