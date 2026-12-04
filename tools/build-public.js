@@ -4,7 +4,7 @@
  * Grand Prix app's data, using the app's own publicPageHTML() so the output
  * matches the "Copy public standings page" button exactly.
  *
- * Usage: node tools/build-public.js <data.json> [out=docs/index.html]
+ * Usage: node tools/build-public.js <data.json or folder> [out=docs/index.html]
  *
  * data.json: {settings, members:[[id,data],...], events:[...], results:[...]}
  * (the same shape the app keeps in localStorage). Never commit this file:
@@ -21,15 +21,25 @@ const [dataPath, outArg] = process.argv.slice(2);
 if (!dataPath) { console.error('Usage: node tools/build-public.js <data.json> [out]'); process.exit(2); }
 const out = path.resolve(outArg || path.join(root, 'docs/index.html'));
 
-/* <data> is either a snapshot JSON file, or a folder holding gp.jsonl, members.jsonl,
-   events.jsonl and results.jsonl: the db_list document lines ({"id","data",...}) copied as-is. */
+/* <data> is either a snapshot JSON file, or a folder with one entry per collection
+   (gp, members, events, results) in either of these forms:
+   - <collection>.jsonl: the db_list document lines ({"id","data",...}) copied as-is;
+   - <collection>/<id>.json: one file per document holding just its data, as the
+     ArtifactData tool's list action saves them with out_dir set to the folder. */
 function loadData(p) {
   if (!fs.statSync(p).isDirectory()) return JSON.parse(fs.readFileSync(p, 'utf8'));
   const read = col => {
     const f = path.join(p, col + '.jsonl');
-    if (!fs.existsSync(f)) throw new Error(`Missing ${f}`);
-    return fs.readFileSync(f, 'utf8').split('\n').map(l => l.trim()).filter(Boolean)
-      .map(l => JSON.parse(l)).filter(d => d.data).map(d => [d.id, d.data]);
+    if (fs.existsSync(f)) {
+      return fs.readFileSync(f, 'utf8').split('\n').map(l => l.trim()).filter(Boolean)
+        .map(l => JSON.parse(l)).filter(d => d.data).map(d => [d.id, d.data]);
+    }
+    const d = path.join(p, col);
+    if (fs.existsSync(d) && fs.statSync(d).isDirectory()) {
+      return fs.readdirSync(d).filter(n => n.endsWith('.json')).sort()
+        .map(n => [n.slice(0, -5), JSON.parse(fs.readFileSync(path.join(d, n), 'utf8'))]);
+    }
+    throw new Error(`Missing ${f} or ${d}/`);
   };
   const gp = read('gp').find(([id]) => id === 'settings');
   return { settings: gp ? gp[1] : null, members: read('members'), events: read('events'), results: read('results') };
