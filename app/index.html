@@ -321,8 +321,8 @@ function standingsHTML(view,R,opts){
   const cup=p=>{const n=gpos.get(p.id);return n&&n<=3?trophy(n,p.m.gender):''};
   let head,body;
   if(!ser){
-    head=`<th>Pos</th><th>Name</th><th>G</th>${TYPES.map(t=>`<th class="n">${esc(shortName(R.c,t))}</th>`).join('')}<th class="n">Total</th>`;
-    body=rows.map(r=>`<tr><td class="pos">${r.pos}</td><td><span class="nw">${nm(r.p.m)}${cup(r.p)}</span></td><td>${esc(r.p.m.gender)}</td>${TYPES.map(t=>{const s=r.p.series[t];return `<td class="n">${s.total?s.total.toFixed(2):'–'}${badge(s)}</td>`}).join('')}<td class="n tot">${r.score.toFixed(2)}</td></tr>`).join('');
+    head=`<th>Pos</th><th>Name</th><th>G</th><th class="n">Total</th>${TYPES.map(t=>`<th class="n">${esc(shortName(R.c,t))}</th>`).join('')}`;
+    body=rows.map(r=>`<tr><td class="pos">${r.pos}</td><td><span class="nw">${nm(r.p.m)}${cup(r.p)}</span></td><td>${esc(r.p.m.gender)}</td><td class="n tot">${r.score.toFixed(2)}</td>${TYPES.map(t=>{const s=r.p.series[t];return `<td class="n">${s.total?s.total.toFixed(2):'–'}${badge(s)}</td>`}).join('')}</tr>`).join('');
   }else if(view==='parkrun'){
     head=`<th>Pos</th><th>Name</th><th class="n">Runs</th><th class="n">Counted</th><th class="n">Specials</th><th class="n">Best</th><th class="n">Total</th>`;
     body=rows.map(r=>{const s=r.p.series.parkrun;return `<tr><td class="pos">${r.pos}</td><td><span class="nw">${nm(r.p.m)}${cup(r.p)}</span>${badge(s)}</td><td class="n">${s.items.length}</td><td class="n">${s.items.filter(i=>i.counted).length}</td><td class="n">${s.items.filter(i=>i.bonus).length}</td><td class="n">${s.items[0]?s.items[0].pts.toFixed(2):''}</td><td class="n tot">${r.score.toFixed(2)}</td></tr>`}).join('');
@@ -332,6 +332,7 @@ function standingsHTML(view,R,opts){
     body=rows.map(r=>{const s=r.p.series[view],b=s.items[0];const tip=opts.detail&&b?` title="${esc(fmtTime(b.e.t)+' · '+b.ag.toFixed(2)+'% AG')}"`:'';
       return `<tr><td class="pos">${r.pos}</td><td><span class="nw">${nm(r.p.m)}${cup(r.p)}</span>${badge(s)}</td><td class="n">${s.items.length}</td><td${tip}>${b?esc(b.ev.name)+(b.ev.date?` <span class="note">${esc(shortDate(b.ev.date))}</span>`:''):''}</td><td class="n">${b?b.pts.toFixed(2):''}</td><td class="n tot">${r.score.toFixed(2)}</td></tr>`}).join('');
   }else{
+    /* Only one Frolic event, so just the distance run and the points it scored. */ if(view==='frolic'){const dist=s=>[...s.items].sort((a,b)=>byDate(a.ev,b.ev)).map(i=>(+i.e.km>0?+i.e.km:i.ev.km)+' km').join(', '); head=`<th>Pos</th><th>Name</th><th class="n">Distance</th><th class="n">Points</th>`; body=rows.map(r=>{const s=r.p.series.frolic,b=s.items[0];const tip=opts.detail&&b?` title="${esc((b.e.km?b.e.km+' km · ':'')+fmtTime(b.e.t)+' · '+b.ag.toFixed(2)+'% AG')}"`:''; return `<tr><td class="pos">${r.pos}</td><td><span class="nw">${nm(r.p.m)}${cup(r.p)}</span></td><td class="n">${esc(dist(s))}</td><td class="n tot"${tip}>${r.score.toFixed(2)}</td></tr>`}).join(''); return {podium,table:`<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`,empty:false}}
     const evs=R.held[view];
     const fr=view==='frolic',dist=s=>[...s.items].sort((a,b)=>byDate(a.ev,b.ev)).map(i=>(+i.e.km>0?+i.e.km:i.ev.km)+' km').join(', ');
     head=`<th>Pos</th><th>Name</th>${fr?'<th class="n">Distance</th>':''}${evs.map(e=>`<th class="n" title="${esc(e.name+(e.date?' · '+fmtDate(e.date):''))}">Event ${eventNo(R,e)}</th>`).join('')}<th class="n">Total</th>`;
