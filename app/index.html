@@ -155,7 +155,7 @@ const shortDate=s=>{if(!s)return '';const[,m,d]=s.split('-');return +d+' '+MON[+
 const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,d+n));return t.toISOString().slice(0,10)};
 const saturdays=c=>{const out=[];let d=c.seasonStart;if(!/^\d{4}-\d\d-\d\d$/.test(d||''))return out;for(let i=0;i<60&&d<=c.seasonEnd;i++){out.push(d);d=addDays(d,7)}return out};
 const parseTime=s=>{s=String(s||'').trim();if(!/^\d{1,2}(:\d{1,2}){1,2}$/.test(s))return 0;const p=s.split(':').map(Number);return p.length===3?p[0]*3600+p[1]*60+p[2]:p[0]*60+p[1]};
-const fmtTime=t=>{if(!t)return '';const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.round(t%60);return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+/* Typed times: a full stop works like a colon (phone keypads have no colon), and a plain number is whole minutes. */ const parseTimeEntry=s=>{s=String(s||'').trim().replace(/\./g,':');return /^\d{1,3}$/.test(s)?Number(s)*60:parseTime(s)};const fmtTime=t=>{if(!t)return '';const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.round(t%60);return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 
 /* ---------- WMA age grading ---------- */
 function ageGrade(gender,age,km,t){
@@ -468,7 +468,7 @@ function defaultEvent(R){const t=today();const evs=[...R.evs.values()].filter(e=
 V.results={
   html:()=>`<h2>Enter results</h2><p class="lead">Pick an event, then add each member’s finish time. Age grade is calculated from the WMA 2025 road tables using the member’s fixed age; you can type a grade to override it.</p>
   <div class="panel"><div class="row"><label style="flex:1 1 280px">Event<select id="ev"></select></label></div>
-  <div class="row" style="margin-top:12px"><label style="flex:1 1 200px">Member<select id="rm"></select></label><label>Time<input id="rt" placeholder="mm:ss" size="8" inputmode="numeric"></label>
+  <div class="row" style="margin-top:12px"><label style="flex:1 1 200px">Member<select id="rm"></select></label><label>Time<input id="rt" placeholder="mm:ss or mm.ss" size="10" inputmode="decimal" autocomplete="off"></label>
   <label id="rlw">parkrun venue<input id="rl" list="venues" value="Hockley Woods" size="16"></label><label id="rkw" class="hidden">Distance run (5–45 km)<input id="rk" type="number" min="5" max="45" step="any" list="frolickm" style="width:7em"></label>${frolicList}<label>Age grade % (optional)<input id="ra" size="8" inputmode="decimal"></label><button id="radd" type="button">Add result</button><button id="rcancel" type="button" class="ghost hidden">Cancel</button></div>
   <p class="preview" id="rprev"></p><datalist id="venues"></datalist></div><h3 id="rh"></h3><div class="scroll" id="rtable"></div>`,
   mount(){
@@ -476,8 +476,8 @@ V.results={
     const endEdit=()=>{$('#radd').textContent='Add result';$('#rcancel').classList.add('hidden');$('#rm').disabled=false;$('#rt').value='';$('#ra').value='';$('#rprev').textContent=''};
     $('#rcancel').onclick=()=>{endEdit();$('#rm').value=''};
     $('#ev').addEventListener('change',e=>{selEvent=e.target.value;endEdit();refresh()});
-    $('#radd').onclick=()=>{const editing=$('#rm').disabled;const R=compute();const ev=R.evs.get(selEvent),mid=$('#rm').value,t=parseTime($('#rt').value),ag=parseFloat($('#ra').value);
-      if(!ev||!mid)return toast('Choose an event and a member');if(!t&&!(ag>0))return toast('Enter a time like 23:45 or 1:42:10');
+    $('#radd').onclick=()=>{const editing=$('#rm').disabled;const R=compute();const ev=R.evs.get(selEvent),mid=$('#rm').value,t=parseTimeEntry($('#rt').value),ag=parseFloat($('#ra').value);
+      if(!ev||!mid)return toast('Choose an event and a member');if(!t&&!(ag>0))return toast('Enter a time like 23:45, 23.45, 23 (minutes) or 1:42:10');
       const entry={t};if(ag>0)entry.ag=ag;if(ev.type==='parkrun')entry.loc=$('#rl').value.trim()||'Hockley Woods';
       if(ev.type==='frolic'){const k=parseFloat($('#rk').value);if(!frolicOk(k))return toast('Enter the distance run, from 5 to 45 km');entry.km=k}
       setEntry(ev.eid,mid,entry);toast((editing?'Updated ':'Saved ')+nameOf(S.members.get(mid)));endEdit();if(editing)$('#rm').value='';$('#rm').focus()};
@@ -487,11 +487,11 @@ V.results={
         $('#radd').textContent='Save changes';$('#rcancel').classList.remove('hidden');this.preview();$('#rt').focus();$('#rt').select();window.scrollTo({top:0});return}
       const b=e.target.closest('button[data-del]');if(!b)return;if(b.dataset.armed){setEntry(selEvent,b.dataset.del,null);toast('Result removed')}else{b.dataset.armed=1;b.textContent='Confirm'}};
   },
-  preview(){const R=compute();const ev=R.evs.get(selEvent),m=S.members.get($('#rm').value),t=parseTime($('#rt').value),ag=parseFloat($('#ra').value);
+  preview(){const R=compute();const ev=R.evs.get(selEvent),m=S.members.get($('#rm').value),t=parseTimeEntry($('#rt').value),ag=parseFloat($('#ra').value);
     if(!ev||!m||(!t&&!(ag>0))){$('#rprev').textContent='';return}const k=parseFloat($('#rk').value);
     if(ev.type==='frolic'&&!frolicOk(k)){$('#rprev').textContent='Enter the distance run (5–45 km) to see the age grade';return}
     const sc=scoreEntry(ev,m,{t,ag:ag>0?ag:0,loc:$('#rl').value,km:ev.type==='frolic'?k:0},R.c);
-    $('#rprev').textContent=sc?`${ev.type==='frolic'?k+' km · ':''}${sc.ag.toFixed(2)}% age grade → ${sc.base.toFixed(2)} + ${sc.fixed} ${sc.band?'('+FROLIC_BAND[sc.band]+' points)':'fixed'}${sc.bonus?' + '+sc.bonus+' special':''} = ${sc.pts.toFixed(2)} pts`:''},
+    $('#rprev').textContent=sc?`${t?fmtTime(t)+' · ':''}${ev.type==='frolic'?k+' km · ':''}${sc.ag.toFixed(2)}% age grade → ${sc.base.toFixed(2)} + ${sc.fixed} ${sc.band?'('+FROLIC_BAND[sc.band]+' points)':'fixed'}${sc.bonus?' + '+sc.bonus+' special':''} = ${sc.pts.toFixed(2)} pts`:''},
   update(R){
     if(!R.evs.has(selEvent))selEvent=defaultEvent(R);
     if(document.activeElement!==$('#ev'))$('#ev').innerHTML=eventOptions(R,selEvent);
@@ -617,7 +617,7 @@ V.import={
     $('#idate').onchange=()=>{delete $('#idate').dataset.auto;if(impRows.length&&(impEvent==='pr*'||impEvent==='*')){const d=$('#idate').value;impRows.forEach(r=>{if(!r.eid||/^pr-/.test(r.eid))r.eid=d?'pr-'+d:''});this.review()}};
     $('#ireview').addEventListener('change',e=>{const el=e.target,i=+el.dataset.i,k=el.dataset.k;if(!impRows[i])return;const r=impRows[i];
       if(k==='on'){r.on=el.checked;return}
-      if(k==='t')r.t=parseTime(el.value);else if(k==='ag'||k==='km')r[k]=parseFloat(el.value)||0;else r[k]=el.value;
+      if(k==='t')r.t=parseTimeEntry(el.value);else if(k==='ag'||k==='km')r[k]=parseFloat(el.value)||0;else r[k]=el.value;
       if(k==='mid'){r.on=!!el.value;if(r.match!=='exact'&&el.value)r.picked=true;const cb=$(`#ireview input[data-k="on"][data-i="${i}"]`);if(cb)cb.checked=r.on}
       if(k==='eid')this.review()});
     $('#ireview').addEventListener('click',e=>{
@@ -642,7 +642,7 @@ V.import={
     const opts=(sel,cands)=>'<option value="">Skip</option>'+(cands&&cands.length?`<optgroup label="Suggested">${cands.map(c=>o(c.id,S.members.get(c.id),sel)).join('')}</optgroup><optgroup label="All members">`:'')+membersSorted().filter(([id])=>!(cands||[]).some(c=>c.id===id)).map(([id,m])=>o(id,m,sel)).join('')+(cands&&cands.length?'</optgroup>':'');
     const badge=r=>r.match==='exact'?'<span class="st st-new">Exact</span>':r.match==='likely'?'<span class="st st-update">Likely</span>':r.match==='possible'?'<span class="st st-possible">Possible</span>':'';
     const soft=impRows.some(r=>r.match&&r.match!=='exact');
-    $('#ireview').innerHTML=`<h3>Check matches</h3>${soft?`<p class="note">Likely and Possible rows are close name matches (e.g. Steve / Stephen with the same surname). Check the member chosen and tick <strong>Import</strong> to include them; confirmed names are remembered for next time. <button id="itickl" type="button" class="small ghost">Tick all likely</button> <button id="iuntick" type="button" class="small ghost">Untick all close matches</button></p>`:''}<div class="scroll"><table><thead><tr><th>Import</th><th>From the paste</th><th>Event</th><th>Member</th><th class="n">Time</th><th class="n">Age grade %</th><th>Venue / distance</th></tr></thead><tbody>${impRows.map((r,i)=>{const ev=R.evs.get(r.eid);return `<tr><td><input type="checkbox" data-i="${i}" data-k="on" ${r.on?'checked':''} aria-label="Import ${esc(r.name||'row')}"></td><td>${badge(r)} <span class="note">${esc((r.name||r.raw).slice(0,40))}</span></td><td><select data-i="${i}" data-k="eid" style="max-width:16em"><option value="">Choose event…</option>${eventOptions(R,r.eid)}</select></td><td><select data-i="${i}" data-k="mid">${opts(r.mid,r.cands)}</select></td><td class="n"><input data-i="${i}" data-k="t" value="${esc(fmtTime(r.t))}" size="7"></td><td class="n"><input data-i="${i}" data-k="ag" value="${r.ag||''}" size="6" placeholder="calc"></td><td>${ev&&ev.type==='parkrun'?`<input data-i="${i}" data-k="loc" value="${esc(r.loc)}" list="venues" size="14">`:ev&&ev.type==='frolic'?`<input data-i="${i}" data-k="km" type="number" min="5" max="45" step="any" list="frolickm" value="${r.km||''}" placeholder="km" style="width:6em"${frolicOk(r.km)?'':' aria-invalid="true"'}> km`:'<span class="note">–</span>'}</td></tr>`}).join('')}</tbody></table></div>${frolicList}${impRows.some(r=>{const e=R.evs.get(r.eid);return e&&e.type==='frolic'&&!frolicOk(r.km)})?'<p class="note">Finish Line Frolic rows need the distance run (5–45 km) or they’ll be skipped.</p>':''}<p class="note">Saving replaces any existing result for the same member in the same event, so re-importing never duplicates.</p><button id="isave" type="button">Save results</button>`;
+    $('#ireview').innerHTML=`<h3>Check matches</h3>${soft?`<p class="note">Likely and Possible rows are close name matches (e.g. Steve / Stephen with the same surname). Check the member chosen and tick <strong>Import</strong> to include them; confirmed names are remembered for next time. <button id="itickl" type="button" class="small ghost">Tick all likely</button> <button id="iuntick" type="button" class="small ghost">Untick all close matches</button></p>`:''}<div class="scroll"><table><thead><tr><th>Import</th><th>From the paste</th><th>Event</th><th>Member</th><th class="n">Time</th><th class="n">Age grade %</th><th>Venue / distance</th></tr></thead><tbody>${impRows.map((r,i)=>{const ev=R.evs.get(r.eid);return `<tr><td><input type="checkbox" data-i="${i}" data-k="on" ${r.on?'checked':''} aria-label="Import ${esc(r.name||'row')}"></td><td>${badge(r)} <span class="note">${esc((r.name||r.raw).slice(0,40))}</span></td><td><select data-i="${i}" data-k="eid" style="max-width:16em"><option value="">Choose event…</option>${eventOptions(R,r.eid)}</select></td><td><select data-i="${i}" data-k="mid">${opts(r.mid,r.cands)}</select></td><td class="n"><input data-i="${i}" data-k="t" value="${esc(fmtTime(r.t))}" size="7" inputmode="decimal"></td><td class="n"><input data-i="${i}" data-k="ag" value="${r.ag||''}" size="6" placeholder="calc"></td><td>${ev&&ev.type==='parkrun'?`<input data-i="${i}" data-k="loc" value="${esc(r.loc)}" list="venues" size="14">`:ev&&ev.type==='frolic'?`<input data-i="${i}" data-k="km" type="number" min="5" max="45" step="any" list="frolickm" value="${r.km||''}" placeholder="km" style="width:6em"${frolicOk(r.km)?'':' aria-invalid="true"'}> km`:'<span class="note">–</span>'}</td></tr>`}).join('')}</tbody></table></div>${frolicList}${impRows.some(r=>{const e=R.evs.get(r.eid);return e&&e.type==='frolic'&&!frolicOk(r.km)})?'<p class="note">Finish Line Frolic rows need the distance run (5–45 km) or they’ll be skipped.</p>':''}<p class="note">Saving replaces any existing result for the same member in the same event, so re-importing never duplicates.</p><button id="isave" type="button">Save results</button>`;
   },
   update(){if(this.fill&&document.activeElement!==$('#iev'))this.fill()}
 };
